@@ -1,0 +1,839 @@
+// Shop OS — Phase 1 data model.
+// Requirement IDs (ORG-1, KAN-2, ...) refer to the Shop OS requirements doc.
+// Every table carries companyId; facility-owned tables carry facilityId (ORG-1, ORG-3).
+// Inventory quantities change only through InventoryTransaction (DAT-1).
+// Records are archived (archivedAt), never hard-deleted.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------- organization
+
+model Company {
+  id         String     @id @default(uuid())
+  name       String
+  settings   Json       @default("{}")
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+  facilities Facility[]
+  users      User[]
+  items      Item[]
+  suppliers  Supplier[]
+  sops       Sop[]
+}
+
+model Facility {
+  id          String               @id @default(uuid())
+  companyId   String
+  company     Company              @relation(fields: [companyId], references: [id])
+  name        String
+  code        String
+  timeZone    String               @default("America/New_York")
+  address     String?
+  /// Escalation minutes, andon responder groups, etc. See src/lib/settings.ts for defaults.
+  settings    Json                 @default("{}")
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+  archivedAt  DateTime?
+  departments Department[]
+  workCenters WorkCenter[]
+  locations   Location[]
+  memberships FacilityMembership[]
+  machines    Machine[]
+  groups      Group[]
+
+  @@unique([companyId, code])
+}
+
+model Department {
+  id          String       @id @default(uuid())
+  companyId   String
+  facilityId  String
+  facility    Facility     @relation(fields: [facilityId], references: [id])
+  name        String
+  code        String
+  wipLimit    Int?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  archivedAt  DateTime?
+  workCenters WorkCenter[]
+  machines    Machine[]
+
+  @@unique([facilityId, code])
+}
+
+enum WorkCenterType {
+  BENCH
+  BOOTH
+  MACHINE
+  STATION
+}
+
+model WorkCenter {
+  id           String         @id @default(uuid())
+  companyId    String
+  facilityId   String
+  facility     Facility       @relation(fields: [facilityId], references: [id])
+  departmentId String?
+  department   Department?    @relation(fields: [departmentId], references: [id])
+  name         String
+  code         String
+  type         WorkCenterType @default(BENCH)
+  finishType   String?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  archivedAt   DateTime?
+  machines     Machine[]
+  andons       AndonCall[]
+
+  @@unique([facilityId, code])
+}
+
+enum LocationType {
+  ZONE
+  RACK
+  SHELF
+  BIN
+  LANE
+  STATION
+}
+
+/// Nested storage locations: zone > rack > shelf > bin (ORG-4).
+/// `code` is the full code (e.g. HW-A-3-12) matching the printed label scheme.
+model Location {
+  id            String                 @id @default(uuid())
+  companyId     String
+  facilityId    String
+  facility      Facility               @relation(fields: [facilityId], references: [id])
+  parentId      String?
+  parent        Location?              @relation("LocationTree", fields: [parentId], references: [id])
+  children      Location[]             @relation("LocationTree")
+  code          String
+  name          String
+  type          LocationType           @default(SHELF)
+  createdAt     DateTime               @default(now())
+  updatedAt     DateTime               @updatedAt
+  archivedAt    DateTime?
+  itemLocations ItemLocation[]
+  transactions  InventoryTransaction[]
+  balances      StockBalance[]
+  kanbanCards   KanbanCard[]
+
+  @@unique([facilityId, code])
+}
+
+// ---------------------------------------------------------------- people
+
+enum Role {
+  BUILDER
+  FINISHER
+  TEAM_LEAD
+  MATERIAL_HANDLER
+  MAINT_TECH
+  QUALITY
+  PURCHASER
+  SHOP_MANAGER
+  EXECUTIVE
+  ADMIN
+}
+
+model User {
+  id            String               @id @default(uuid())
+  companyId     String
+  company       Company              @relation(fields: [companyId], references: [id])
+  name          String
+  email         String?              @unique
+  passwordHash  String?
+  pinHash       String?
+  /// HMAC of the PIN (keyed with SESSION_SECRET) so a PIN can be looked up; unique per company.
+  pinLookup     String?
+  badgeCode     String?              @unique
+  photo         String?
+  active        Boolean              @default(true)
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+  memberships   FacilityMembership[]
+  roles         RoleAssignment[]
+  groupMembers  GroupMember[]
+  pushSubs      PushSubscription[]
+  notifications Notification[]
+  sopAcks       SopAck[]
+
+  @@unique([companyId, pinLookup])
+}
+
+model FacilityMembership {
+  id           String   @id @default(uuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id])
+  facilityId   String
+  facility     Facility @relation(fields: [facilityId], references: [id])
+  departmentId String?
+  isDefault    Boolean  @default(false)
+
+  @@unique([userId, facilityId])
+}
+
+/// A role granted at company (facilityId null), facility, or department scope.
+model RoleAssignment {
+  id           String  @id @default(uuid())
+  userId       String
+  user         User    @relation(fields: [userId], references: [id])
+  role         Role
+  facilityId   String?
+  departmentId String?
+
+  @@unique([userId, role, facilityId, departmentId])
+}
+
+/// Responder groups (e.g. Material handlers, Maintenance) used by routing rules (TSK-2).
+model Group {
+  id         String        @id @default(uuid())
+  companyId  String
+  facilityId String
+  facility   Facility      @relation(fields: [facilityId], references: [id])
+  name       String
+  code       String
+  members    GroupMember[]
+  tasks      Task[]
+
+  @@unique([facilityId, code])
+}
+
+model GroupMember {
+  id      String @id @default(uuid())
+  groupId String
+  group   Group  @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  userId  String
+  user    User   @relation(fields: [userId], references: [id])
+
+  @@unique([groupId, userId])
+}
+
+/// Kiosk/display sign-in tokens for shop TVs (VIS-1).
+model DisplayToken {
+  id           String    @id @default(uuid())
+  companyId    String
+  facilityId   String
+  departmentId String?
+  name         String
+  token        String    @unique
+  createdAt    DateTime  @default(now())
+  revokedAt    DateTime?
+}
+
+// ---------------------------------------------------------------- QR
+
+enum QrType {
+  BIN
+  ITM
+  LOC
+  RCK
+  REM
+  MCH
+  WC
+  JOB
+  PRT
+  TOL
+  EMP
+  PKG
+  PO
+  AUD
+}
+
+/// One permanent short ID per labeled record (QR-1..QR-6). Never encodes quantity or status.
+model QrCode {
+  id           String      @id @default(uuid())
+  companyId    String
+  shortId      String      @unique // e.g. BIN-7KQ2M
+  type         QrType
+  recordTable  String
+  recordId     String
+  status       String      @default("active") // active | retired
+  replacedById String?
+  createdAt    DateTime    @default(now())
+  scans        ScanEvent[]
+
+  @@index([recordTable, recordId])
+}
+
+model ScanEvent {
+  id        String   @id @default(uuid())
+  companyId String
+  qrCodeId  String?
+  qrCode    QrCode?  @relation(fields: [qrCodeId], references: [id])
+  rawCode   String
+  userId    String?
+  deviceId  String?
+  offline   Boolean  @default(false)
+  scannedAt DateTime @default(now())
+}
+
+// ---------------------------------------------------------------- inventory
+
+model Supplier {
+  id           String   @id @default(uuid())
+  companyId    String
+  company      Company  @relation(fields: [companyId], references: [id])
+  name         String
+  phone        String?
+  email        String?
+  website      String?
+  leadTimeDays Int?
+  notes        String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  items        Item[]
+}
+
+enum StockingType {
+  KANBAN
+  MIN_MAX
+  LUMBER
+  SHEET
+  MAKE_TO_JOB
+  NON_STOCK
+}
+
+/// Company-level item catalog (ORG-3, INV-1).
+model Item {
+  id                String                 @id @default(uuid())
+  companyId         String
+  company           Company                @relation(fields: [companyId], references: [id])
+  code              String
+  name              String
+  category          String
+  uom               String                 @default("each")
+  stockingType      StockingType           @default(MIN_MAX)
+  defaultSupplierId String?
+  defaultSupplier   Supplier?              @relation(fields: [defaultSupplierId], references: [id])
+  supplierSku       String?
+  unitCost          Decimal?               @db.Decimal(12, 4)
+  leadTimeDays      Int?
+  hazardous         Boolean                @default(false)
+  photo             String?
+  notes             String?
+  createdAt         DateTime               @default(now())
+  updatedAt         DateTime               @updatedAt
+  archivedAt        DateTime?
+  locations         ItemLocation[]
+  transactions      InventoryTransaction[]
+  balances          StockBalance[]
+  kanbanCards       KanbanCard[]
+  requests          ReplenishmentRequest[]
+
+  @@unique([companyId, code])
+}
+
+/// Item stocked at a location with its own min/max/reorder (INV-4, STK-1).
+model ItemLocation {
+  id         String   @id @default(uuid())
+  companyId  String
+  facilityId String
+  itemId     String
+  item       Item     @relation(fields: [itemId], references: [id])
+  locationId String
+  location   Location @relation(fields: [locationId], references: [id])
+  minQty     Decimal? @db.Decimal(12, 3)
+  maxQty     Decimal? @db.Decimal(12, 3)
+  reorderQty Decimal? @db.Decimal(12, 3)
+
+  @@unique([itemId, locationId])
+}
+
+enum TxnType {
+  RECEIVE
+  ISSUE
+  RETURN
+  TRANSFER_OUT
+  TRANSFER_IN
+  ADJUST
+  COUNT
+  SCRAP
+  RESTOCK
+}
+
+/// Append-only inventory ledger (STK-5, DAT-1). On-hand = sum(qtyDelta).
+model InventoryTransaction {
+  id         String    @id @default(uuid())
+  companyId  String
+  facilityId String
+  itemId     String
+  item       Item      @relation(fields: [itemId], references: [id])
+  locationId String
+  location   Location  @relation(fields: [locationId], references: [id])
+  qtyDelta   Decimal   @db.Decimal(12, 3)
+  type       TxnType
+  unitCost   Decimal?  @db.Decimal(12, 4)
+  jobRef     String?
+  refTable   String?
+  refId      String?
+  note       String?
+  userId     String?
+  deviceId   String?
+  deviceTime DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([itemId, locationId])
+}
+
+/// Cached on-hand per item × location, maintained in the same DB transaction as the ledger.
+model StockBalance {
+  id         String   @id @default(uuid())
+  companyId  String
+  facilityId String
+  itemId     String
+  item       Item     @relation(fields: [itemId], references: [id])
+  locationId String
+  location   Location @relation(fields: [locationId], references: [id])
+  onHand     Decimal  @default(0) @db.Decimal(12, 3)
+  committed  Decimal  @default(0) @db.Decimal(12, 3)
+  updatedAt  DateTime @updatedAt
+
+  @@unique([itemId, locationId])
+}
+
+enum ReplenishSource {
+  STORES
+  SUPPLIER
+  IN_HOUSE
+}
+
+/// Two-bin kanban card (KAN-1).
+model KanbanCard {
+  id             String          @id @default(uuid())
+  companyId      String
+  facilityId     String
+  itemId         String
+  item           Item            @relation(fields: [itemId], references: [id])
+  locationId     String
+  location       Location        @relation(fields: [locationId], references: [id])
+  binQty         Decimal         @db.Decimal(12, 3)
+  source         ReplenishSource @default(SUPPLIER)
+  handlerGroupId String?
+  notes          String?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  archivedAt     DateTime?
+  bins           KanbanBin[]
+}
+
+enum BinStatus {
+  IN_USE
+  SIGNALED
+}
+
+model KanbanBin {
+  id           String                 @id @default(uuid())
+  companyId    String
+  kanbanCardId String
+  card         KanbanCard             @relation(fields: [kanbanCardId], references: [id])
+  label        String // A or B
+  status       BinStatus              @default(IN_USE)
+  requests     ReplenishmentRequest[]
+
+  @@unique([kanbanCardId, label])
+}
+
+enum ReplenishStatus {
+  SIGNALED
+  PICKING
+  ORDERED
+  RECEIVED
+  RESTOCKED
+  CANCELLED
+}
+
+/// Replenishment request from a kanban signal or a min/max trigger (KAN-2..5, STK-1).
+model ReplenishmentRequest {
+  id            String          @id @default(uuid())
+  companyId     String
+  facilityId    String
+  itemId        String
+  item          Item            @relation(fields: [itemId], references: [id])
+  locationId    String
+  kanbanBinId   String?
+  kanbanBin     KanbanBin?      @relation(fields: [kanbanBinId], references: [id])
+  qty           Decimal         @db.Decimal(12, 3)
+  status        ReplenishStatus @default(SIGNALED)
+  urgent        Boolean         @default(false)
+  source        String          @default("kanban") // kanban | minmax | manual
+  requestedById String?
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  closedAt      DateTime?
+
+  @@index([facilityId, status])
+}
+
+// ---------------------------------------------------------------- machines & SOPs
+
+enum MachineStatus {
+  RUNNING
+  RUNNING_WITH_ISSUE
+  DOWN
+  UNDER_PM
+  RETIRED
+}
+
+model Machine {
+  id                    String                 @id @default(uuid())
+  companyId             String
+  facilityId            String
+  facility              Facility               @relation(fields: [facilityId], references: [id])
+  departmentId          String?
+  department            Department?            @relation(fields: [departmentId], references: [id])
+  workCenterId          String?
+  workCenter            WorkCenter?            @relation(fields: [workCenterId], references: [id])
+  code                  String
+  name                  String
+  make                  String?
+  model                 String?
+  serial                String?
+  photo                 String?
+  installDate           DateTime?
+  status                MachineStatus          @default(RUNNING)
+  criticality           String                 @default("B") // A | B | C
+  qualificationRequired Boolean                @default(false)
+  responsibleUserId     String?
+  /// Machine-specific common issues shown on the Report issue form (MNT-1).
+  commonIssues          String[]               @default([])
+  notes                 String?
+  createdAt             DateTime               @default(now())
+  updatedAt             DateTime               @updatedAt
+  archivedAt            DateTime?
+  sops                  SopMachine[]
+  tickets               MaintenanceTicket[]
+  andons                AndonCall[]
+  qualifications        MachineQualification[]
+
+  @@unique([facilityId, code])
+}
+
+/// Phase 1 keeps a simple per-machine qualified list (full skills matrix is Phase 3).
+model MachineQualification {
+  id        String   @id @default(uuid())
+  machineId String
+  machine   Machine  @relation(fields: [machineId], references: [id])
+  userId    String
+  level     String   @default("QUALIFIED") // IN_TRAINING | QUALIFIED | TRAINER
+  createdAt DateTime @default(now())
+
+  @@unique([machineId, userId])
+}
+
+enum SopType {
+  OPERATING
+  SETUP
+  TOOLING
+  SAFETY
+  MAINTENANCE
+  QUALITY
+  PROCESS
+  FINISHING
+}
+
+model Sop {
+  id         String       @id @default(uuid())
+  companyId  String
+  company    Company      @relation(fields: [companyId], references: [id])
+  facilityId String?
+  title      String
+  type       SopType      @default(OPERATING)
+  ownerId    String?
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+  archivedAt DateTime?
+  versions   SopVersion[]
+  machines   SopMachine[]
+}
+
+enum SopStatus {
+  DRAFT
+  IN_REVIEW
+  PUBLISHED
+  SUPERSEDED
+}
+
+model SopVersion {
+  id            String    @id @default(uuid())
+  sopId         String
+  sop           Sop       @relation(fields: [sopId], references: [id])
+  version       Int
+  status        SopStatus @default(DRAFT)
+  requiresAck   Boolean   @default(false)
+  changeNote    String?
+  createdById   String?
+  publishedAt   DateTime?
+  publishedById String?
+  createdAt     DateTime  @default(now())
+  steps         SopStep[]
+  acks          SopAck[]
+
+  @@unique([sopId, version])
+}
+
+model SopStep {
+  id           String     @id @default(uuid())
+  sopVersionId String
+  version      SopVersion @relation(fields: [sopVersionId], references: [id], onDelete: Cascade)
+  sequence     Int
+  text         String
+  keyPoint     String?
+  safety       String?
+  /// Attachment id of a photo, if any
+  photoId      String?
+  /// Optional settings table, e.g. [["Fence","3 1/2 in"],["Depth","1/2 in"]]
+  settings     Json?
+}
+
+model SopMachine {
+  sopId     String
+  sop       Sop     @relation(fields: [sopId], references: [id])
+  machineId String
+  machine   Machine @relation(fields: [machineId], references: [id])
+
+  @@id([sopId, machineId])
+}
+
+model SopAck {
+  id             String     @id @default(uuid())
+  sopVersionId   String
+  version        SopVersion @relation(fields: [sopVersionId], references: [id])
+  userId         String
+  user           User       @relation(fields: [userId], references: [id])
+  acknowledgedAt DateTime   @default(now())
+
+  @@unique([sopVersionId, userId])
+}
+
+// ---------------------------------------------------------------- maintenance
+
+enum TicketStatus {
+  REPORTED
+  ASSIGNED
+  IN_PROGRESS
+  WAITING_PARTS
+  COMPLETED
+  VERIFIED
+  CANCELLED
+}
+
+model MaintenanceTicket {
+  id            String       @id @default(uuid())
+  companyId     String
+  facilityId    String
+  number        Int
+  machineId     String
+  machine       Machine      @relation(fields: [machineId], references: [id])
+  reportedById  String?
+  issue         String
+  canRun        String // YES | CARE | NO
+  priority      String // URGENT | HIGH | NORMAL | LOW
+  status        TicketStatus @default(REPORTED)
+  assignedToId  String?
+  photoId       String?
+  causeCode     String?
+  fixNotes      String?
+  laborMinutes  Int?
+  downtimeStart DateTime?
+  downtimeEnd   DateTime?
+  repeatFlag    Boolean      @default(false)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  completedAt   DateTime?
+
+  @@unique([facilityId, number])
+}
+
+// ---------------------------------------------------------------- andon
+
+enum AndonCategory {
+  MATERIAL
+  MACHINE
+  QUALITY
+  HELP
+  SAFETY
+}
+
+enum AndonStatus {
+  RAISED
+  ACKNOWLEDGED
+  RESOLVED
+}
+
+model AndonCall {
+  id               String        @id @default(uuid())
+  companyId        String
+  facilityId       String
+  departmentId     String?
+  category         AndonCategory
+  status           AndonStatus   @default(RAISED)
+  note             String?
+  workCenterId     String?
+  workCenter       WorkCenter?   @relation(fields: [workCenterId], references: [id])
+  machineId        String?
+  machine          Machine?      @relation(fields: [machineId], references: [id])
+  locationText     String?
+  raisedById       String?
+  acknowledgedById String?
+  resolvedById     String?
+  cause            String?
+  raisedAt         DateTime      @default(now())
+  acknowledgedAt   DateTime?
+  resolvedAt       DateTime?
+  escalationLevel  Int           @default(0)
+}
+
+// ---------------------------------------------------------------- tasks & notifications
+
+enum TaskStatus {
+  OPEN
+  ACKNOWLEDGED
+  IN_PROGRESS
+  DONE
+  CANCELLED
+}
+
+/// One task engine for every floor signal (TSK-1..5).
+model Task {
+  id              String      @id @default(uuid())
+  companyId       String
+  facilityId      String
+  type            String // kanban | minmax | maintenance | andon | sop_feedback | kaizen | bad_label | sop_ack
+  title           String
+  detail          String?
+  sourceTable     String
+  sourceId        String
+  assigneeUserId  String?
+  assigneeGroupId String?
+  assigneeGroup   Group?      @relation(fields: [assigneeGroupId], references: [id])
+  claimedById     String?
+  priority        String      @default("NORMAL") // URGENT | HIGH | NORMAL | LOW
+  status          TaskStatus  @default(OPEN)
+  dueAt           DateTime?
+  escalationLevel Int         @default(0)
+  /// Escalation plan: [{ afterMinutes, groupCode, when: "unacked" | "open" }] (TSK-3)
+  escalation      Json?
+  lastEscalatedAt DateTime?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  closedAt        DateTime?
+  events          TaskEvent[]
+
+  @@index([facilityId, status])
+  @@index([sourceTable, sourceId])
+}
+
+model TaskEvent {
+  id        String   @id @default(uuid())
+  taskId    String
+  task      Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  action    String
+  userId    String?
+  note      String?
+  createdAt DateTime @default(now())
+}
+
+model Notification {
+  id          String    @id @default(uuid())
+  companyId   String
+  userId      String
+  user        User      @relation(fields: [userId], references: [id])
+  taskId      String?
+  title       String
+  body        String?
+  url         String?
+  channel     String    @default("inapp") // inapp | push | email
+  urgent      Boolean   @default(false)
+  /// true until web push has been attempted (sent after the DB transaction commits)
+  pushPending Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+  readAt      DateTime?
+
+  @@index([userId, readAt])
+}
+
+model PushSubscription {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+}
+
+// ---------------------------------------------------------------- kaizen (simple, Phase 1)
+
+model Kaizen {
+  id            String   @id @default(uuid())
+  companyId     String
+  facilityId    String
+  problem       String
+  wasteType     String?
+  idea          String?
+  area          String?
+  photoId       String?
+  status        String   @default("SUBMITTED") // SUBMITTED | REVIEWING | APPROVED | IMPLEMENTING | COMPLETED | NOT_NOW
+  statusReason  String?
+  submittedById String?
+  ownerId       String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+// ---------------------------------------------------------------- files, audit, sync
+
+/// Photos and files. Phase 1 stores images (downscaled on the device) in the database;
+/// swap to object storage when volume grows.
+model Attachment {
+  id          String   @id @default(uuid())
+  companyId   String
+  recordTable String?
+  recordId    String?
+  mime        String
+  data        Bytes
+  caption     String?
+  createdById String?
+  createdAt   DateTime @default(now())
+
+  @@index([recordTable, recordId])
+}
+
+/// Append-only audit trail of every create / update / archive (DAT-3).
+model AuditLog {
+  id        String   @id @default(uuid())
+  companyId String?
+  tableName String
+  recordId  String?
+  action    String
+  before    Json?
+  after     Json?
+  userId    String?
+  deviceId  String?
+  at        DateTime @default(now())
+
+  @@index([tableName, recordId])
+  @@index([at])
+}
+
+/// Idempotency keys for floor actions, so offline retries never duplicate (DAT-4, QR-12).
+model ProcessedAction {
+  clientId  String   @id
+  userId    String?
+  type      String
+  result    Json?
+  createdAt DateTime @default(now())
+}
+
+model Counter {
+  key   String @id
+  value Int    @default(0)
+}
