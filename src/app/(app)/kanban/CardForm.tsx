@@ -1,0 +1,80 @@
+import { db } from "@/lib/db";
+import type { SessionUser } from "@/lib/auth";
+import { saveCard } from "./actions";
+
+type CardLike = { id: string; itemId: string; locationId: string; binQty: unknown; source: string; handlerGroupId: string | null; notes: string | null } | null;
+
+export async function CardForm({ user, card, defaults }: { user: SessionUser; card: CardLike; defaults?: { itemId?: string; locationId?: string } }) {
+  const [items, locations, groups] = await Promise.all([
+    db.item.findMany({ where: { companyId: user.companyId, archivedAt: null }, orderBy: { name: "asc" } }),
+    db.location.findMany({ where: { facilityId: user.facilityId, archivedAt: null }, orderBy: { code: "asc" } }),
+    db.group.findMany({ where: { facilityId: user.facilityId }, orderBy: { name: "asc" } }),
+  ]);
+  return (
+    <form action={saveCard} className="card grid max-w-2xl gap-4">
+      {card && <input type="hidden" name="id" value={card.id} />}
+      <div>
+        <label className="label">Item</label>
+        <select name="itemId" className="input" required defaultValue={card?.itemId ?? defaults?.itemId ?? ""}>
+          <option value="">Pick item…</option>
+          {items.map((i) => (
+            <option key={i.id} value={i.id}>
+              {i.name} ({i.code})
+            </option>
+          ))}
+        </select>
+      </div>
+      <div>
+        <label className="label">Location (where the bins sit)</label>
+        <select name="locationId" className="input" required defaultValue={card?.locationId ?? defaults?.locationId ?? ""}>
+          <option value="">Pick location…</option>
+          {locations.map((l) => (
+            <option key={l.id} value={l.id}>
+              {l.code} · {l.name}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-3">
+        <div>
+          <label className="label">Quantity per bin</label>
+          <input name="binQty" type="number" step="any" min="0" className="input" required defaultValue={card ? String(card.binQty) : ""} />
+        </div>
+        <div>
+          <label className="label">Refilled from</label>
+          <select name="source" className="input" defaultValue={card?.source ?? "SUPPLIER"}>
+            <option value="SUPPLIER">Supplier (order it)</option>
+            <option value="STORES">Stores / overflow shelf</option>
+            <option value="IN_HOUSE">Made in-house</option>
+          </select>
+        </div>
+        {!card && (
+          <div>
+            <label className="label">Bins</label>
+            <select name="binCount" className="input" defaultValue="2">
+              <option value="2">2 (A and B)</option>
+              <option value="3">3 (A, B, C)</option>
+              <option value="1">1 (single bin)</option>
+            </select>
+          </div>
+        )}
+      </div>
+      <div>
+        <label className="label">Who refills it</label>
+        <select name="handlerGroupId" className="input" defaultValue={card?.handlerGroupId ?? ""}>
+          <option value="">Default (facility kanban group)</option>
+          {groups.map((g) => (
+            <option key={g.id} value={g.id}>
+              {g.name}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div>
+        <label className="label">Notes</label>
+        <input name="notes" className="input" defaultValue={card?.notes ?? ""} />
+      </div>
+      <button className="btn">{card ? "Save card" : "Create card and bins"}</button>
+    </form>
+  );
+}
