@@ -1,0 +1,25 @@
+name: Escalation timer
+
+# Free stand-in for a per-minute cron. GitHub runs schedules at most every
+# 5 minutes and sometimes late, so cron-job.org (every minute) is better once
+# you have it. Open dashboards and TV boards also run escalations while open.
+# Needs repo secrets APP_URL and CRON_SECRET (Settings > Secrets > Actions).
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run escalations
+        env:
+          APP_URL: ${{ secrets.APP_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$APP_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "APP_URL or CRON_SECRET secret not set yet; skipping."
+            exit 0
+          fi
+          curl -fsS -H "Authorization: Bearer $CRON_SECRET" "${APP_URL%/}/api/cron/escalate"
