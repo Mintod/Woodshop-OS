@@ -42,10 +42,11 @@ export function Shell({ user, children, andonContext }: { user: SessionUser; chi
           <span className="ml-auto text-slate-600">{user.name}</span>
           <SignOutButton />
         </div>
-        {!floor && (
-          <nav className="mx-auto flex max-w-6xl flex-wrap gap-1 px-2 pb-2 text-sm">
+        {/* Same menu for PIN (floor) and email (office) sign-in; each person sees what their role allows. */}
+        {(
+          <nav className={`mx-auto flex max-w-6xl flex-wrap gap-1 px-2 pb-2 ${floor ? "text-base" : "text-sm"}`}>
             {nav.map((n) => (
-              <Link key={n.href} href={n.href} className="rounded-md px-2 py-1 text-slate-700 hover:bg-slate-100">
+              <Link key={n.href} href={n.href} className={`rounded-md text-slate-700 hover:bg-slate-100 ${floor ? "px-3 py-2" : "px-2 py-1"}`}>
                 {n.label}
                 {n.href === "/tasks" && <span data-task-badge className="ml-1 hidden min-w-[1.25rem] items-center justify-center rounded-full bg-hold px-1 text-xs text-white" />}
               </Link>
