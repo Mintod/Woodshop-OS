@@ -37,7 +37,7 @@ export default async function Home() {
           ✅ My tasks
         </LinkButton>
         <LinkButton href="/sops" sub="Setups, procedures, safety">
-          📘 Standard work
+          📘 SOPs
         </LinkButton>
         <LinkButton href="/machines" sub="Report an issue">
           ⚙️ Machines

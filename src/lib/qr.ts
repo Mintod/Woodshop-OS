@@ -21,6 +21,7 @@ export const QR_TYPE_TABLE: Record<QrType, string> = {
   PKG: "Package",
   PO: "PurchaseOrder",
   AUD: "AuditArea",
+  SOP: "Sop",
 };
 
 export function randomShortId(len = 5) {

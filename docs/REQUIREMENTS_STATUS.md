@@ -26,7 +26,7 @@ Running done / not-done list for the Shop OS requirements doc (tip from section 
 
 ## Machines, SOPs, maintenance
 - ✅ MCH-1 registry, MCH-2 status driven by tickets
-- ✅ SOP-1 types, SOP-2 steps with photo, key point, safety, settings tables, SOP-3 link to machines, SOP-4 versioning, SOP-5 acknowledgment on next sign-in, SOP-6 "this SOP is wrong", SOP-7 step mode, SOP-8 photo-first editor
+- ✅ SOP-1 types, SOP-2 steps with photo, key point, safety, settings tables, SOP-3 link to machines, SOP-4 versioning, SOP-5 acknowledgment on next sign-in, SOP-6 "this SOP is wrong", SOP-7 step mode, SOP-8 photo-first editor; upload a PDF as steps, photo markup, video links, QR label per SOP, active/inactive switch
 - ✅ MNT-1 three-question report, MNT-2 priority and notifications, MNT-3 status flow with reporter updates, MNT-4 downtime clock, MNT-5 cause, notes, labor (parts later), MNT-6 repeat flag
 - ⏳ PM-1..5 preventive maintenance (Phase 3)
 

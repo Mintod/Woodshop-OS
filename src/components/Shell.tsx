@@ -15,7 +15,7 @@ const NAV: { href: string; label: string; icon: string; perm?: Permission }[] = 
   { href: "/locations", label: "Locations", icon: "📍", perm: "inventory.view" },
   { href: "/machines", label: "Machines", icon: "⚙️" },
   { href: "/maintenance", label: "Maintenance", icon: "🔧", perm: "maintenance.report" },
-  { href: "/sops", label: "Standard work", icon: "📘", perm: "sop.view" },
+  { href: "/sops", label: "SOPs", icon: "📘", perm: "sop.view" },
   { href: "/andon", label: "Andon", icon: "🚨" },
   { href: "/kaizen", label: "Improvement", icon: "💡" },
   { href: "/labels", label: "Labels", icon: "🏷️", perm: "labels.print" },

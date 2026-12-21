@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { requireUser, type SessionUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { normalizeCode, qrFor } from "@/lib/qr";
@@ -59,6 +60,8 @@ export default async function ScanResult({ params }: { params: Promise<{ code: s
       return <ItemPage user={user} itemId={qr.recordId} />;
     case "WC":
       return <WorkCenterPage user={user} wcId={qr.recordId} />;
+    case "SOP":
+      redirect(`/sops/${qr.recordId}`);
     case "EMP":
       return <EmployeePage user={user} userId={qr.recordId} />;
     default:

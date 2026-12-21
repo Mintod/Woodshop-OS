@@ -10,6 +10,8 @@ The requirements doc (section 16) left some questions open. Hunter chose to cust
 | Builder tablet time app (INT-1..3) | Not integrated yet: Shop OS asks builders to log no time at all in Phase 1. | Needs the app's name and export format; Phase 2 work. |
 | Label printers | Avery 5163 (bins, 2×4), Avery 5161 (locations, 1×4) and 4×6 thermal, all printed from the browser. | `src/app/labels/print/page.tsx`. |
 | Photos and files | Stored in Postgres (downscaled to ~1280 px on the device). | Move to S3-compatible storage when volume grows (`Attachment` table). |
+| Uploaded SOP documents | A PDF is drawn into one picture per page on the device doing the upload, and each page becomes a step. Every tablet can then show it without a PDF viewer. The original PDF is not stored, and Word files must be saved as PDF first. Limit 60 pages. | `src/lib/client/sopFiles.ts`. |
+| SOP videos | Links only (YouTube and Vimeo play in the step). Video files are too big to keep in Postgres. | Add file storage (S3/R2) first. |
 | Realtime | Boards poll every 4 s, task badges every 15 s. Meets the 5-second andon target without websockets. | Swap to Postgres LISTEN / Supabase Realtime later. |
 | Escalation timing | Runs from a 1-minute cron call and from open dashboards/TV boards. | `/api/cron/escalate`. |
 | Facility scope (DAT-5) | Enforced in the app layer on every query and action. The ledger and audit log are append-only through database triggers. | Postgres row-level security can be added when more facilities go live. |
