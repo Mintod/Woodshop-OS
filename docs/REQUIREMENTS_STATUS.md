@@ -41,12 +41,13 @@ Running done / not-done list for the Shop OS requirements doc (tip from section 
 - ✅ Home screen and ☰ menu grouped into Main tools, Shop and Admin, the same for PIN and email sign-in · `src/lib/nav.ts`
 - ✅ End-of-day entry (pieces, people, labor hours, optional dollar value, note), daily targets, and charts for pieces, $ per labor hour and minutes per piece · `/dashboard`, `/dashboard/enter`
 - ✅ Quality tool: defect and lost-time log with photos, top 3 problems, mark solved, editable lists · `/quality`
-- ⏳ Training matrix, productivity timer, Excel export
+- ✅ Training matrix: people by skill, single-person risks, SOP links, requests to learn; machine skills keep the qualified list in step · `/training`
+- ⏳ Productivity timer, Excel export
 
 ## Improvement
 - ✅ KZN-1 under-a-minute submit with 8-waste buttons, KZN-2 statuses with submitter notified, KZN-3 7-day escalation
 - ✅ 5S-6 import shop-walk findings as ideas
-- ⏳ Kaizen board, wins board, PDCA, 5S audits, red tags, skills matrix, training (Phase 3)
+- ⏳ Kaizen board, wins board, PDCA, 5S audits, red tags (Phase 3)
 
 ## Data and platform
 - ✅ DAT-1 ledger-only stock changes (DB trigger), DAT-3 audit log on every change (append-only trigger), DAT-4 idempotent offline writes

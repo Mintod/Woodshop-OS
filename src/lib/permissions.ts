@@ -31,7 +31,9 @@ export type Permission =
   | "dashboard.view"
   | "output.enter"
   | "quality.log"
-  | "quality.manage";
+  | "quality.manage"
+  | "training.view"
+  | "training.manage";
 
 const FLOOR: Permission[] = [
   "scan",
@@ -43,12 +45,13 @@ const FLOOR: Permission[] = [
   "andon.raise",
   "kaizen.submit",
   "quality.log",
+  "training.view",
 ];
 
 export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
   BUILDER: FLOOR,
   FINISHER: FLOOR,
-  TEAM_LEAD: [...FLOOR, "kanban.edit", "kanban.restock", "inventory.adjust", "sop.edit", "andon.respond", "kaizen.review", "labels.print", "dashboard.view", "output.enter", "quality.manage"],
+  TEAM_LEAD: [...FLOOR, "kanban.edit", "kanban.restock", "inventory.adjust", "sop.edit", "andon.respond", "kaizen.review", "labels.print", "dashboard.view", "output.enter", "quality.manage", "training.manage"],
   MATERIAL_HANDLER: [...FLOOR, "kanban.restock", "kanban.edit", "inventory.adjust", "inventory.edit", "locations.edit", "andon.respond", "labels.print", "dashboard.view"],
   MAINT_TECH: [...FLOOR, "maintenance.work", "machines.edit", "sop.edit", "andon.respond", "labels.print", "dashboard.view"],
   QUALITY: [...FLOOR, "sop.edit", "andon.respond", "dashboard.view", "quality.manage"],
@@ -73,8 +76,9 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     "dashboard.view",
     "output.enter",
     "quality.manage",
+    "training.manage",
   ],
-  EXECUTIVE: ["quality.log", "scan", "inventory.view", "sop.view", "dashboard.view", "audit.view"],
+  EXECUTIVE: ["quality.log", "training.view", "scan", "inventory.view", "sop.view", "dashboard.view", "audit.view"],
   ADMIN: [
     ...FLOOR,
     "kanban.restock",
@@ -95,6 +99,7 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     "dashboard.view",
     "output.enter",
     "quality.manage",
+    "training.manage",
   ],
 };
 

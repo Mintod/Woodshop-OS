@@ -517,6 +517,7 @@ model Machine {
   tickets               MaintenanceTicket[]
   andons                AndonCall[]
   qualifications        MachineQualification[]
+  skill                 Skill?
 
   @@unique([facilityId, code])
 }
@@ -557,6 +558,7 @@ model Sop {
   archivedAt DateTime?
   versions   SopVersion[]
   machines   SopMachine[]
+  skills     Skill[]
 }
 
 enum SopStatus {
@@ -925,4 +927,42 @@ model QualityFix {
   solvedAt   DateTime    @default(now())
 
   @@index([facilityId, solvedAt])
+}
+
+// ---------------------------------------------------------------- training matrix
+
+/// One column of the training matrix. Linking a machine keeps that machine's
+/// "Who can run it" list in step; linking an SOP shows people what to study.
+model Skill {
+  id             String       @id @default(uuid())
+  companyId      String
+  facilityId     String
+  name           String
+  sopId          String?
+  sop            Sop?         @relation(fields: [sopId], references: [id])
+  machineId      String?      @unique
+  machine        Machine?     @relation(fields: [machineId], references: [id])
+  /// How many people should be able to do this alone
+  requiredPeople Int          @default(2)
+  createdAt      DateTime     @default(now())
+  archivedAt     DateTime?
+  levels         SkillLevel[]
+
+  @@unique([facilityId, name])
+}
+
+model SkillLevel {
+  id           String   @id @default(uuid())
+  skillId      String
+  skill        Skill    @relation(fields: [skillId], references: [id])
+  userId       String
+  /// 0 none, 1 learning, 2 with help, 3 on their own, 4 can teach
+  level        Int      @default(0)
+  /// The person asked to learn this
+  wantsToLearn Boolean  @default(false)
+  updatedById  String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([skillId, userId])
 }
