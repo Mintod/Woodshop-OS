@@ -58,7 +58,7 @@ export function KanbanCardFace({ design: d, data, photoSrc }: { design: CardDesi
       {fields.length > 0 && (
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: `${0.03 * s}in ${0.1 * s}in`, marginTop: `${0.03 * s}in` }}>
           {fields.map((f) => (
-            <div key={f} style={{ minWidth: 0, borderBottom: "1px solid #cbd5e1", gridColumn: f === "notes" ? "1 / -1" : undefined }}>
+            <div key={f} style={{ minWidth: 0, borderBottom: "1px solid #cbd5e1", gridColumn: f === "notes" || (f === "location" && (data.values.location ?? "").length > 16) ? "1 / -1" : undefined }}>
               <div style={{ fontSize: pt(5.8), fontWeight: 700, color: "#64748b", letterSpacing: "0.05em", textTransform: "uppercase" }}>{CARD_FIELDS[f]}</div>
               <div style={{ fontSize: pt(9.5), fontWeight: 700, lineHeight: 1.15, overflow: "hidden", overflowWrap: "anywhere", display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: f === "notes" ? 3 : 2 }}>{data.values[f]}</div>
             </div>

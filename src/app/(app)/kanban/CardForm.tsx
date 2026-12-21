@@ -1,8 +1,9 @@
 import { db } from "@/lib/db";
 import type { SessionUser } from "@/lib/auth";
 import { saveCard } from "./actions";
+import { UNSET_LOCATION_CODE } from "@/lib/cardDesign";
 
-type CardLike = { id: string; itemId: string; locationId: string; binQty: unknown; source: string; handlerGroupId: string | null; notes: string | null } | null;
+type CardLike = { id: string; itemId: string; locationId: string; location?: { code: string } | null; locationNote: string | null; binQty: unknown; source: string; handlerGroupId: string | null; notes: string | null } | null;
 
 export async function CardForm({ user, card, defaults }: { user: SessionUser; card: CardLike; defaults?: { itemId?: string; locationId?: string } }) {
   const [items, locations, groups] = await Promise.all([
@@ -10,6 +11,7 @@ export async function CardForm({ user, card, defaults }: { user: SessionUser; ca
     db.location.findMany({ where: { facilityId: user.facilityId, archivedAt: null }, orderBy: { code: "asc" } }),
     db.group.findMany({ where: { facilityId: user.facilityId }, orderBy: { name: "asc" } }),
   ]);
+  const locCode = card?.location?.code ?? locations.find((l) => l.id === defaults?.locationId)?.code ?? "";
   return (
     <form action={saveCard} className="card grid max-w-2xl gap-4">
       {card && <input type="hidden" name="id" value={card.id} />}
@@ -24,16 +26,31 @@ export async function CardForm({ user, card, defaults }: { user: SessionUser; ca
           ))}
         </select>
       </div>
-      <div>
-        <label className="label">Location (where the bins sit)</label>
-        <select name="locationId" className="input" required defaultValue={card?.locationId ?? defaults?.locationId ?? ""}>
-          <option value="">Pick location…</option>
-          {locations.map((l) => (
-            <option key={l.id} value={l.id}>
-              {l.code} · {l.name}
-            </option>
-          ))}
-        </select>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label className="label">Location code</label>
+          <input
+            name="locationCode"
+            className="input uppercase placeholder:normal-case"
+            list="location-codes"
+            autoComplete="off"
+            placeholder="e.g. HW-A-3, or leave blank"
+            defaultValue={locCode === UNSET_LOCATION_CODE ? "" : locCode}
+          />
+          <datalist id="location-codes">
+            {locations.map((l) => (
+              <option key={l.id} value={l.code}>
+                {l.name}
+              </option>
+            ))}
+          </datalist>
+          <p className="mt-1 text-xs text-slate-500">Pick one or type a new code; new codes are created for you. Leave blank if the shelf isn&apos;t set up yet.</p>
+        </div>
+        <div>
+          <label className="label">Where it is (printed on the card)</label>
+          <input name="locationNote" className="input" maxLength={80} placeholder="e.g. Hardware shelf, 2nd row, left" defaultValue={card?.locationNote ?? ""} />
+          <p className="mt-1 text-xs text-slate-500">Plain words for builders. Change it any time.</p>
+        </div>
       </div>
       <div className="grid gap-4 sm:grid-cols-3">
         <div>

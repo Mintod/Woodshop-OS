@@ -154,3 +154,12 @@ export function sheetLayout(d: Pick<CardDesign, "size" | "orientation">): SheetL
   const top = Math.max(0, (11 - rows * cellH - (rows - 1) * gap) / 2);
   return { cols, rows, top, left, colGap: gap, rowGap: gap, rotate, cellW, cellH, cutLines: true };
 }
+
+/** Code used for kanban cards whose shelf spot isn't decided yet. */
+export const UNSET_LOCATION_CODE = "TBD";
+
+/** What a card's Location field shows: the typed "where it is" if any, else the location code. */
+export function locationText(code: string, note: string | null | undefined) {
+  if (note && note.trim()) return note.trim();
+  return code === UNSET_LOCATION_CODE ? "Not set yet" : code;
+}

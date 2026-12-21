@@ -3,9 +3,15 @@ import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { cardDesignSchema, type CardDesign } from "@/lib/cardDesign";
+import { findOrCreateLocation } from "@/lib/locations";
 
 /** Save a kanban card's print design. Optionally make it the company default or apply it to every card here. */
-export async function saveCardDesign(cardId: string, design: CardDesign, opts: { makeDefault?: boolean; applyToAll?: boolean } = {}) {
+export async function saveCardDesign(
+  cardId: string,
+  design: CardDesign,
+  opts: { makeDefault?: boolean; applyToAll?: boolean } = {},
+  where?: { locationCode: string; locationNote: string },
+) {
   const user = await requireUser("kanban.edit");
   const parsed = cardDesignSchema.safeParse(design);
   if (!parsed.success) return { ok: false as const, message: "Some card settings are not valid. Check the text lengths and color." };
@@ -19,7 +25,18 @@ export async function saveCardDesign(cardId: string, design: CardDesign, opts: {
   // Per-card text and photo stay on this card; layout and style can be shared.
   const shared = { ...d, title: "", subtitle: "", extra: "", photo: d.photo === "custom" ? ("item" as const) : d.photo, photoId: null };
   await db.$transaction(async (tx) => {
-    await tx.kanbanCard.update({ where: { id: cardId }, data: { design: d } });
+    // The card's location can be typed here too; a new code is created, blank = not set yet.
+    const loc = where ? await findOrCreateLocation(tx, user.companyId, user.facilityId, where.locationCode) : null;
+    await tx.kanbanCard.update({
+      where: { id: cardId },
+      data: { design: d, ...(where ? { locationId: loc!.id, locationNote: where.locationNote.trim().slice(0, 80) || null } : {}) },
+    });
+    if (loc)
+      await tx.itemLocation.upsert({
+        where: { itemId_locationId: { itemId: card.itemId, locationId: loc.id } },
+        create: { companyId: user.companyId, facilityId: user.facilityId, itemId: card.itemId, locationId: loc.id },
+        update: {},
+      });
     await tx.auditLog.create({ data: { companyId: user.companyId, tableName: "KanbanCard", recordId: cardId, action: "design", after: d, userId: user.id } });
     if (opts.makeDefault) {
       if (!user.perms.has("settings.edit")) throw new Error("Only managers can change the default card design");
