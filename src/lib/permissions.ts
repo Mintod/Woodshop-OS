@@ -29,7 +29,9 @@ export type Permission =
   | "settings.edit"
   | "audit.view"
   | "dashboard.view"
-  | "output.enter";
+  | "output.enter"
+  | "quality.log"
+  | "quality.manage";
 
 const FLOOR: Permission[] = [
   "scan",
@@ -40,15 +42,16 @@ const FLOOR: Permission[] = [
   "sop.view",
   "andon.raise",
   "kaizen.submit",
+  "quality.log",
 ];
 
 export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
   BUILDER: FLOOR,
   FINISHER: FLOOR,
-  TEAM_LEAD: [...FLOOR, "kanban.edit", "kanban.restock", "inventory.adjust", "sop.edit", "andon.respond", "kaizen.review", "labels.print", "dashboard.view", "output.enter"],
+  TEAM_LEAD: [...FLOOR, "kanban.edit", "kanban.restock", "inventory.adjust", "sop.edit", "andon.respond", "kaizen.review", "labels.print", "dashboard.view", "output.enter", "quality.manage"],
   MATERIAL_HANDLER: [...FLOOR, "kanban.restock", "kanban.edit", "inventory.adjust", "inventory.edit", "locations.edit", "andon.respond", "labels.print", "dashboard.view"],
   MAINT_TECH: [...FLOOR, "maintenance.work", "machines.edit", "sop.edit", "andon.respond", "labels.print", "dashboard.view"],
-  QUALITY: [...FLOOR, "sop.edit", "andon.respond", "dashboard.view"],
+  QUALITY: [...FLOOR, "sop.edit", "andon.respond", "dashboard.view", "quality.manage"],
   PURCHASER: [...FLOOR, "inventory.edit", "kanban.edit", "kanban.restock", "dashboard.view"],
   SHOP_MANAGER: [
     ...FLOOR,
@@ -69,8 +72,9 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     "audit.view",
     "dashboard.view",
     "output.enter",
+    "quality.manage",
   ],
-  EXECUTIVE: ["scan", "inventory.view", "sop.view", "dashboard.view", "audit.view"],
+  EXECUTIVE: ["quality.log", "scan", "inventory.view", "sop.view", "dashboard.view", "audit.view"],
   ADMIN: [
     ...FLOOR,
     "kanban.restock",
@@ -90,6 +94,7 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     "audit.view",
     "dashboard.view",
     "output.enter",
+    "quality.manage",
   ],
 };
 

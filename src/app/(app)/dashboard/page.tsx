@@ -3,6 +3,7 @@ import { requireUser } from "@/lib/auth";
 import { boardData } from "@/lib/board";
 import { db } from "@/lib/db";
 import { outputDays, shopToday, type OutputDay } from "@/lib/output";
+import { problemLine, problemsFor } from "@/lib/quality";
 import { Shell, PageTitle } from "@/components/Shell";
 import { Board } from "@/components/Board";
 import { TrendChart } from "@/components/TrendChart";
@@ -27,7 +28,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const range = RANGES.includes(Number(sp.days)) ? Number(sp.days) : 30;
   const f = await db.facility.findUniqueOrThrow({ where: { id: user.facilityId } });
   const today = shopToday(f.timeZone);
-  const [initial, days] = await Promise.all([boardData(user.facilityId), outputDays(db, user.facilityId, today, range)]);
+  const [initial, days, { problems }] = await Promise.all([boardData(user.facilityId), outputDays(db, user.facilityId, today, range), problemsFor(db, user.facilityId, range)]);
   const last = days[days.length - 1];
   const canEnter = user.perms.has("output.enter");
   return (
@@ -120,6 +121,23 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             </div>
           </details>
         </>
+      )}
+
+      <h2 className="mb-2 mt-8 text-xl font-bold">Top 3 problems</h2>
+      {problems.length === 0 ? (
+        <Empty>No open quality problems in the last {range} days.</Empty>
+      ) : (
+        <ol className="divide-y rounded-xl bg-white">
+          {problems.slice(0, 3).map((p, i) => (
+            <li key={p.typeId}>
+              <Link href={`/quality${range === 90 ? "?days=90" : ""}`} className="flex flex-wrap items-baseline gap-x-3 p-3 hover:bg-slate-50">
+                <b className="text-xl text-slate-500">{i + 1}</b>
+                <b className="text-lg">{p.name}</b>
+                <span className="text-slate-600">{problemLine(p)}</span>
+              </Link>
+            </li>
+          ))}
+        </ol>
       )}
 
       <h2 className="mb-2 mt-8 text-xl font-bold">Right now in the shop</h2>

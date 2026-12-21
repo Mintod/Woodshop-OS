@@ -18,6 +18,8 @@ export type FacilitySettings = {
   managerGroup: string;
   minMaxEnabled: boolean;
   outputTargets: OutputTargets;
+  /** Labor cost per hour used to rank quality problems by dollars; null ranks by time */
+  qualityHourlyCost: number | null;
 };
 
 export const DEFAULT_SETTINGS: FacilitySettings = {
@@ -39,6 +41,7 @@ export const DEFAULT_SETTINGS: FacilitySettings = {
   managerGroup: "MANAGERS",
   minMaxEnabled: true,
   outputTargets: { pieces: null, dollarsPerHour: null, minutesPerPiece: null },
+  qualityHourlyCost: null,
 };
 
 export function facilitySettings(raw: unknown): FacilitySettings {

@@ -37,7 +37,7 @@ export default async function Home() {
           💡 I have an idea
         </LinkButton>
       </div>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {main.items.map((n) => (
           <Link key={n.href} href={n.href} className="flex min-h-[150px] flex-col items-center justify-center rounded-2xl border-2 border-slate-300 bg-white p-3 text-center shadow-sm hover:border-raw active:scale-[0.99]">
             <span className="text-5xl">{n.icon}</span>
