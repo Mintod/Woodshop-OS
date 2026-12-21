@@ -5,7 +5,7 @@ import { db } from "@/lib/db";
 import { trainingData } from "@/lib/training";
 import { ALONE, LEVELS } from "@/lib/trainingLevels";
 import { Shell, PageTitle } from "@/components/Shell";
-import { saveSkill } from "../actions";
+import { removeSkill, saveSkill } from "../actions";
 import { LevelSelect } from "../LevelSelect";
 
 /** One skill: who can cover it, best first, and its settings. */
@@ -95,7 +95,7 @@ export default async function SkillPage({ params, searchParams }: { params: Prom
                 </select>
               </label>
               <button className="btn w-full">Save</button>
-              <button name="remove" value="1" formNoValidate className="btn-secondary w-full">
+              <button formAction={removeSkill} formNoValidate className="btn-secondary w-full">
                 Remove from the matrix
               </button>
             </form>

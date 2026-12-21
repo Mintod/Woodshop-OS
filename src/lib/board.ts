@@ -1,6 +1,7 @@
 import { db } from "./db";
 import { num } from "./numbers";
 import { ANDON_LABELS } from "./andon";
+import { runningTimers } from "./timer";
 
 /** Data for the shop dashboard and department display boards (VIS-2, Phase 1 subset). */
 export async function boardData(facilityId: string, departmentId?: string | null) {
@@ -30,6 +31,8 @@ export async function boardData(facilityId: string, departmentId?: string | null
     db.maintenanceTicket.count({ where: { facilityId, status: { in: ["REPORTED", "ASSIGNED", "IN_PROGRESS", "WAITING_PARTS"] } } }),
     db.facility.findUniqueOrThrow({ where: { id: facilityId } }),
   ]);
+  // Jobs only: the board and shop TVs never name who is being timed (VIS-4).
+  const timers = (await runningTimers(db, facilityId)).map(({ userId: _who, ...t }) => t);
   const userIds = Array.from(new Set(andons.flatMap((a) => [a.raisedById, a.acknowledgedById]).filter(Boolean) as string[]));
   const users = new Map((await db.user.findMany({ where: { id: { in: userIds } } })).map((u) => [u.id, u.name]));
   const locIds = requests.map((r) => r.locationId);
@@ -38,6 +41,7 @@ export async function boardData(facilityId: string, departmentId?: string | null
   return {
     facility: { id: facility.id, name: facility.name },
     generatedAt: now.toISOString(),
+    timers,
     andons: andons.map((a) => ({
       id: a.id,
       category: a.category,

@@ -43,11 +43,6 @@ export async function saveSkill(formData: FormData) {
   const id = String(formData.get("id"));
   const skill = await db.skill.findFirst({ where: { id, facilityId: user.facilityId } });
   if (!skill) redirect("/training");
-  if (formData.get("remove")) {
-    await db.skill.update({ where: { id }, data: { archivedAt: new Date() } });
-    refresh();
-    redirect("/training");
-  }
   const name = String(formData.get("name") || "").trim().slice(0, 60) || skill.name;
   const clash = await db.skill.findFirst({ where: { facilityId: user.facilityId, name, id: { not: id } } });
   if (clash) redirect(`/training/${id}?err=name`);
@@ -57,4 +52,12 @@ export async function saveSkill(formData: FormData) {
   await db.skill.update({ where: { id }, data: { name, sopId: sop?.id ?? null, requiredPeople: Number.isFinite(n) ? Math.min(99, Math.max(1, n)) : skill.requiredPeople } });
   refresh();
   redirect(`/training/${id}?saved=1`);
+}
+
+/** Its own action, because a button's name and value are not sent to a server action. */
+export async function removeSkill(formData: FormData) {
+  const user = await requireUser("training.manage");
+  await db.skill.updateMany({ where: { id: String(formData.get("id")), facilityId: user.facilityId }, data: { archivedAt: new Date() } });
+  refresh();
+  redirect("/training");
 }

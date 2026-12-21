@@ -966,3 +966,45 @@ model SkillLevel {
 
   @@unique([skillId, userId])
 }
+
+// ---------------------------------------------------------------- productivity timer
+
+/// A piece or stage with a target time, picked when starting a timer.
+model WorkStandard {
+  id            String     @id @default(uuid())
+  companyId     String
+  facilityId    String
+  name          String
+  /// Minutes for one piece; null while collecting a baseline
+  targetMinutes Int?
+  createdAt     DateTime   @default(now())
+  archivedAt    DateTime?
+  runs          TimerRun[]
+
+  @@unique([facilityId, name])
+}
+
+/// One timed job. Results are reported per standard, never per person.
+model TimerRun {
+  id            String       @id @default(uuid())
+  companyId     String
+  facilityId    String
+  standardId    String
+  standard      WorkStandard @relation(fields: [standardId], references: [id])
+  pieces        Int          @default(1)
+  /// Target for the whole run, copied at the start
+  targetMinutes Int?
+  jobRef        String?
+  userId        String
+  startedAt     DateTime     @default(now())
+  /// Set while paused
+  pausedAt      DateTime?
+  pausedSeconds Int          @default(0)
+  finishedAt    DateTime?
+  /// Minutes worked, as confirmed when finishing
+  workedMinutes Int?
+  cancelledAt   DateTime?
+
+  @@index([facilityId, finishedAt])
+  @@index([userId, finishedAt])
+}
