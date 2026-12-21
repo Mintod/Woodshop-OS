@@ -54,7 +54,7 @@ export default async function Home() {
           </LinkButton>
         )}
         {user.perms.has("labels.print") && (
-          <LinkButton href="/labels" sub="Bin, location and machine labels">
+          <LinkButton href="/labels" sub="Make shelf labels, print QR labels">
             🏷️ Print labels
           </LinkButton>
         )}

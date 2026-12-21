@@ -10,7 +10,7 @@ Running done / not-done list for the Shop OS requirements doc (tip from section 
 
 ## QR system
 - ✅ QR-1 URL format `/s/TYPE-ID`, QR-2 permanent IDs, QR-3 type prefixes (BIN, ITM, LOC, MCH, WC, EMP live; others reserved)
-- ✅ QR-4 human-readable ID + color bands, QR-5 Avery 5163 / 5161 / 4×6 batch printing, QR-6 replace label with retired-code notice
+- ✅ QR-4 human-readable ID + color bands, QR-5 Avery 5163 / 5161 / 4×6 batch printing, QR-6 replace label with retired-code notice; free-text label maker (Labels → Make a label) for shelves and tool spots
 - ✅ QR-7 in-browser scanner with continuous mode (restock or signal many bins), QR-8 fast scan pages, QR-9 unknown code + report bad label, QR-10 scan events
 - ✅ QR-11 PWA with offline cache of this facility's scan pages, QR-12 offline action queue with banner, QR-13 deltas never overwrite
 
