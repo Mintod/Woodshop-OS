@@ -35,7 +35,7 @@ export const NAV_GROUPS: NavGroup[] = [
     key: "admin",
     title: "Admin",
     items: [
-      { href: "/labels", label: "Labels", icon: "🏷️", sub: "Make and print labels", perm: "labels.print" },
+      { href: "/labels", label: "Labels", icon: "🏷️", sub: "Make shelf labels, print QR labels", perm: "labels.print" },
       { href: "/people", label: "People", icon: "👥", sub: "PINs, roles, badges", perm: "people.edit" },
       { href: "/settings", label: "Settings", icon: "🛠️", sub: "Facility, routing, TVs", perm: "settings.edit" },
       { href: "/audit", label: "Audit log", icon: "📜", sub: "Who changed what", perm: "audit.view" },
