@@ -1,5 +1,8 @@
 import type { AndonCategory } from "@prisma/client";
 
+/** Daily targets for the dashboard; null means no target set. */
+export type OutputTargets = { pieces: number | null; dollarsPerHour: number | null; minutesPerPiece: number | null };
+
 /** Facility-level settings with defaults from the requirements doc (AND-5, section 11.2). */
 export type FacilitySettings = {
   andonAckMinutes: number; // escalate to team lead
@@ -14,6 +17,7 @@ export type FacilitySettings = {
   leadGroup: string;
   managerGroup: string;
   minMaxEnabled: boolean;
+  outputTargets: OutputTargets;
 };
 
 export const DEFAULT_SETTINGS: FacilitySettings = {
@@ -34,6 +38,7 @@ export const DEFAULT_SETTINGS: FacilitySettings = {
   leadGroup: "LEADS",
   managerGroup: "MANAGERS",
   minMaxEnabled: true,
+  outputTargets: { pieces: null, dollarsPerHour: null, minutesPerPiece: null },
 };
 
 export function facilitySettings(raw: unknown): FacilitySettings {
@@ -42,5 +47,6 @@ export function facilitySettings(raw: unknown): FacilitySettings {
     ...DEFAULT_SETTINGS,
     ...s,
     andonGroups: { ...DEFAULT_SETTINGS.andonGroups, ...(s.andonGroups ?? {}) },
+    outputTargets: { ...DEFAULT_SETTINGS.outputTargets, ...(s.outputTargets ?? {}) },
   };
 }

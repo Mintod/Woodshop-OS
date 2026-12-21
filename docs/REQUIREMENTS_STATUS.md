@@ -37,6 +37,11 @@ Running done / not-done list for the Shop OS requirements doc (tip from section 
 - ✅ NTF-1 in-app + web push, NTF-3 shared tablets get no personal push, NTF-4 every notification links to its record
 - ⏳ Email and daily digest, NTF-2 quiet hours
 
+## Daily dashboard (modeled on Kaizenify)
+- ✅ Home screen and ☰ menu grouped into Main tools, Shop and Admin, the same for PIN and email sign-in · `src/lib/nav.ts`
+- ✅ End-of-day entry (pieces, people, labor hours, optional dollar value, note), daily targets, and charts for pieces, $ per labor hour and minutes per piece · `/dashboard`, `/dashboard/enter`
+- ⏳ Quality tool, training matrix, productivity timer, Excel export
+
 ## Improvement
 - ✅ KZN-1 under-a-minute submit with 8-waste buttons, KZN-2 statuses with submitter notified, KZN-3 7-day escalation
 - ✅ 5S-6 import shop-walk findings as ideas

@@ -839,3 +839,30 @@ model Counter {
   key   String @id
   value Int    @default(0)
 }
+
+// ---------------------------------------------------------------- daily output
+
+/// One row per facility per day, entered by a lead at the end of the day.
+/// Targets are copied from facility settings when the day is entered, so changing a
+/// target later does not rewrite past days.
+model DailyOutput {
+  id                    String   @id @default(uuid())
+  companyId             String
+  facilityId            String
+  date                  DateTime @db.Date
+  pieces                Int
+  people                Int
+  /// Total labor hours, everyone added together
+  hours                 Decimal  @db.Decimal(8, 2)
+  /// Sales value of what was finished; optional
+  dollars               Decimal? @db.Decimal(12, 2)
+  note                  String?
+  targetPieces          Decimal? @db.Decimal(8, 2)
+  targetDollarsPerHour  Decimal? @db.Decimal(10, 2)
+  targetMinutesPerPiece Decimal? @db.Decimal(10, 2)
+  enteredById           String?
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  @@unique([facilityId, date])
+}

@@ -28,7 +28,8 @@ export type Permission =
   | "people.edit"
   | "settings.edit"
   | "audit.view"
-  | "dashboard.view";
+  | "dashboard.view"
+  | "output.enter";
 
 const FLOOR: Permission[] = [
   "scan",
@@ -44,7 +45,7 @@ const FLOOR: Permission[] = [
 export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
   BUILDER: FLOOR,
   FINISHER: FLOOR,
-  TEAM_LEAD: [...FLOOR, "kanban.edit", "kanban.restock", "inventory.adjust", "sop.edit", "andon.respond", "kaizen.review", "labels.print", "dashboard.view"],
+  TEAM_LEAD: [...FLOOR, "kanban.edit", "kanban.restock", "inventory.adjust", "sop.edit", "andon.respond", "kaizen.review", "labels.print", "dashboard.view", "output.enter"],
   MATERIAL_HANDLER: [...FLOOR, "kanban.restock", "kanban.edit", "inventory.adjust", "inventory.edit", "locations.edit", "andon.respond", "labels.print", "dashboard.view"],
   MAINT_TECH: [...FLOOR, "maintenance.work", "machines.edit", "sop.edit", "andon.respond", "labels.print", "dashboard.view"],
   QUALITY: [...FLOOR, "sop.edit", "andon.respond", "dashboard.view"],
@@ -67,6 +68,7 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     "settings.edit",
     "audit.view",
     "dashboard.view",
+    "output.enter",
   ],
   EXECUTIVE: ["scan", "inventory.view", "sop.view", "dashboard.view", "audit.view"],
   ADMIN: [
@@ -87,6 +89,7 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     "settings.edit",
     "audit.view",
     "dashboard.view",
+    "output.enter",
   ],
 };
 
