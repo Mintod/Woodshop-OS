@@ -3,29 +3,30 @@ import type { SessionUser } from "@/lib/auth";
 import type { Permission } from "@/lib/permissions";
 import { AndonButton } from "./AndonButton";
 import { LiveStatus } from "./LiveStatus";
-import { FacilitySwitcher, SignOutButton } from "./FacilitySwitcher";
+import { FacilitySwitcher } from "./FacilitySwitcher";
+import { NavMenu } from "./NavMenu";
 
-const NAV: { href: string; label: string; perm?: Permission }[] = [
-  { href: "/dashboard", label: "Dashboard", perm: "dashboard.view" },
-  { href: "/scan", label: "Scan" },
-  { href: "/tasks", label: "My tasks" },
-  { href: "/kanban", label: "Kanban", perm: "inventory.view" },
-  { href: "/inventory", label: "Inventory", perm: "inventory.view" },
-  { href: "/locations", label: "Locations", perm: "inventory.view" },
-  { href: "/machines", label: "Machines" },
-  { href: "/maintenance", label: "Maintenance", perm: "maintenance.report" },
-  { href: "/sops", label: "Standard work", perm: "sop.view" },
-  { href: "/andon", label: "Andon" },
-  { href: "/kaizen", label: "Improvement" },
-  { href: "/labels", label: "Labels", perm: "labels.print" },
-  { href: "/people", label: "People", perm: "people.edit" },
-  { href: "/settings", label: "Settings", perm: "settings.edit" },
-  { href: "/audit", label: "Audit log", perm: "audit.view" },
+const NAV: { href: string; label: string; icon: string; perm?: Permission }[] = [
+  { href: "/dashboard", label: "Dashboard", icon: "📊", perm: "dashboard.view" },
+  { href: "/scan", label: "Scan", icon: "📷" },
+  { href: "/tasks", label: "My tasks", icon: "✅" },
+  { href: "/kanban", label: "Kanban", icon: "🗂️", perm: "inventory.view" },
+  { href: "/inventory", label: "Inventory", icon: "📦", perm: "inventory.view" },
+  { href: "/locations", label: "Locations", icon: "📍", perm: "inventory.view" },
+  { href: "/machines", label: "Machines", icon: "⚙️" },
+  { href: "/maintenance", label: "Maintenance", icon: "🔧", perm: "maintenance.report" },
+  { href: "/sops", label: "Standard work", icon: "📘", perm: "sop.view" },
+  { href: "/andon", label: "Andon", icon: "🚨" },
+  { href: "/kaizen", label: "Improvement", icon: "💡" },
+  { href: "/labels", label: "Labels", icon: "🏷️", perm: "labels.print" },
+  { href: "/people", label: "People", icon: "👥", perm: "people.edit" },
+  { href: "/settings", label: "Settings", icon: "🛠️", perm: "settings.edit" },
+  { href: "/audit", label: "Audit log", icon: "📜", perm: "audit.view" },
 ];
 
 /**
  * App frame. Floor mode (shared tablets): big bottom bar with Home, Scan, Tasks and the red
- * Andon button on every screen (section 13). Office mode: top navigation.
+ * Andon button on every screen (section 13). Both modes have the same top-right ☰ menu, filtered by role.
  */
 export function Shell({ user, children, andonContext }: { user: SessionUser; children: React.ReactNode; andonContext?: { machineId?: string; workCenterId?: string; locationText?: string } }) {
   const nav = NAV.filter((n) => !n.perm || user.perms.has(n.perm));
@@ -34,24 +35,13 @@ export function Shell({ user, children, andonContext }: { user: SessionUser; chi
     <div className={floor ? "floor min-h-screen pb-28" : "min-h-screen"}>
       <LiveStatus />
       <header className="no-print border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2">
+        <div className="mx-auto flex max-w-6xl items-center gap-x-4 px-4 py-2">
           <Link href="/" className="text-xl font-black tracking-tight">
             Shop<span className="text-raw">OS</span>
           </Link>
           <FacilitySwitcher current={user.facilityId} facilities={user.facilities} />
-          <span className="ml-auto text-slate-600">{user.name}</span>
-          <SignOutButton />
+          <NavMenu items={nav.map(({ href, label, icon }) => ({ href, label, icon }))} userName={user.name} />
         </div>
-        {!floor && (
-          <nav className="mx-auto flex max-w-6xl flex-wrap gap-1 px-2 pb-2 text-sm">
-            {nav.map((n) => (
-              <Link key={n.href} href={n.href} className="rounded-md px-2 py-1 text-slate-700 hover:bg-slate-100">
-                {n.label}
-                {n.href === "/tasks" && <span data-task-badge className="ml-1 hidden min-w-[1.25rem] items-center justify-center rounded-full bg-hold px-1 text-xs text-white" />}
-              </Link>
-            ))}
-          </nav>
-        )}
       </header>
       <main className="mx-auto max-w-6xl px-4 py-4">{children}</main>
       {floor && (

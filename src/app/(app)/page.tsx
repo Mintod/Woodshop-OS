@@ -48,6 +48,26 @@ export default async function Home() {
         <LinkButton href="/andon" sub="Open calls and responses">
           🚨 Andon board
         </LinkButton>
+        {user.perms.has("kanban.edit") && (
+          <LinkButton href="/kanban" sub="Refill board, design and print cards">
+            🗂️ Kanban cards
+          </LinkButton>
+        )}
+        {user.perms.has("labels.print") && (
+          <LinkButton href="/labels" sub="Bin, location and machine labels">
+            🏷️ Print labels
+          </LinkButton>
+        )}
+        {user.perms.has("inventory.edit") && (
+          <LinkButton href="/inventory" sub="Items, suppliers, stock">
+            📦 Inventory
+          </LinkButton>
+        )}
+        {user.perms.has("dashboard.view") && (
+          <LinkButton href="/dashboard" sub="Shop overview">
+            📊 Dashboard
+          </LinkButton>
+        )}
       </div>
       <div className="mt-4">
         <AndonButton />
