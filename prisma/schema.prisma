@@ -418,6 +418,8 @@ model KanbanCard {
   source         ReplenishSource @default(SUPPLIER)
   handlerGroupId String?
   notes          String?
+  /// Printed card design from the card designer (see src/lib/cardDesign.ts). Null = company default.
+  design         Json?
   createdAt      DateTime        @default(now())
   updatedAt      DateTime        @updatedAt
   archivedAt     DateTime?

@@ -17,7 +17,7 @@ Running done / not-done list for the Shop OS requirements doc (tip from section 
 ## Inventory and kanban
 - ✅ INV-1 item fields, INV-2 categories, INV-4 item-per-location min/max/reorder
 - 🟡 INV-3 unit conversions (single unit per item for now)
-- ✅ KAN-1 cards with A/B bins, KAN-2 one-tap signal, KAN-3 status flow and restock-by-scan, KAN-4 both-bins urgent, KAN-5 duplicate protection, KAN-7 board with filters and age, KAN-8 sizing helper, KAN-9 printed cards
+- ✅ KAN-1 cards with A/B bins, KAN-2 one-tap signal, KAN-3 status flow and restock-by-scan, KAN-4 both-bins urgent, KAN-5 duplicate protection, KAN-7 board with filters and age, KAN-8 sizing helper, KAN-9 printed cards plus a card designer (size, color, photo, fields, per-bin reorder QR; print on Letter, one per page, or Save as PDF)
 - ⏳ KAN-6 supplier-grouped purchase requests (Phase 3 purchasing)
 - ✅ STK-1 min/max auto requests, STK-2 take with number pad and presets, STK-3 transfers (same facility), STK-5 full transaction record
 - 🟡 STK-4 counts work; scheduled count calendar and variance approval are later

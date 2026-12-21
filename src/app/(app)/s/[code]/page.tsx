@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireUser, type SessionUser } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { normalizeCode } from "@/lib/qr";
+import { normalizeCode, qrFor } from "@/lib/qr";
 import { fmtQty, num } from "@/lib/numbers";
 import { Shell } from "@/components/Shell";
 import { ActionButton } from "@/components/ActionButton";
@@ -127,7 +127,7 @@ async function BinPage({ user, binId, code }: { user: SessionUser; binId: string
             Refill already requested{signaledBy ? ` by ${signaledBy.name}` : ""} {ago(open?.createdAt)}. Status: <b>{open?.status.toLowerCase() ?? "signaled"}</b>. No need to scan again.
           </div>
         ) : (
-          <ActionButton type="bin.signal" payload={{ binId: bin.id }} label="Bin empty" sub="Request a refill. Keep using the other bin." tone="danger" />
+          <ActionButton type="bin.signal" payload={{ binId: bin.id }} label="Bin empty: reorder" sub={`Requests ${fmtQty(card.binQty)} ${card.item.uom}. Keep using the other bin.`} tone="danger" />
         )}
         {user.perms.has("kanban.restock") && (signaled || open) && <ActionButton type="bin.restock" payload={{ binId: bin.id }} label="Restocked" sub={`Adds ${fmtQty(card.binQty)} ${card.item.uom} to on-hand`} tone="success" />}
         <LinkButton href={`/stock/take?item=${card.itemId}&loc=${card.locationId}`}>Take quantity</LinkButton>
@@ -246,6 +246,8 @@ async function ItemPage({ user, itemId }: { user: SessionUser; itemId: string })
   const item = await db.item.findUniqueOrThrow({ where: { id: itemId } });
   const balances = await db.stockBalance.findMany({ where: { itemId, facilityId: user.facilityId }, include: { location: true } });
   const locs = await db.itemLocation.findMany({ where: { itemId, facilityId: user.facilityId }, include: { location: true } });
+  const cards = await db.kanbanCard.findMany({ where: { itemId, facilityId: user.facilityId, archivedAt: null }, include: { location: true, bins: { orderBy: { label: "asc" } } } });
+  const binCodes = await qrFor(db, "KanbanBin", cards.flatMap((c) => c.bins.map((b) => b.id)));
   const all = new Map<string, { code: string; id: string; onHand: number }>();
   for (const l of locs) all.set(l.locationId, { id: l.locationId, code: l.location.code, onHand: 0 });
   for (const b of balances) all.set(b.locationId, { id: b.locationId, code: b.location.code, onHand: num(b.onHand) });
@@ -264,6 +266,15 @@ async function ItemPage({ user, itemId }: { user: SessionUser; itemId: string })
           </div>
         ))}
         {all.size === 0 && <Empty>Not stocked in this facility.</Empty>}
+        {cards.flatMap((c) =>
+          c.bins
+            .filter((b) => binCodes.get(b.id))
+            .map((b) => (
+              <LinkButton key={b.id} href={`/s/${binCodes.get(b.id)}`} tone={b.status === "SIGNALED" ? undefined : "primary"} sub={b.status === "SIGNALED" ? "Refill already requested" : "Open the bin to mark it empty and reorder"}>
+                Reorder: {c.location.code} bin {b.label}
+              </LinkButton>
+            )),
+        )}
         <AndonButton context={{ locationText: `Need: ${item.name}` }} />
         {user.perms.has("inventory.edit") && <LinkButton href={`/inventory/${item.id}`}>Item record</LinkButton>}
       </div>

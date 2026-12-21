@@ -126,10 +126,20 @@ export default async function KanbanPage({ searchParams }: { searchParams: Promi
       {cards.length === 0 ? (
         <Empty>No kanban cards yet. Create one for each high-use hardware or consumable item.</Empty>
       ) : (
-        <div className="overflow-x-auto rounded-xl bg-white">
+        <form action="/kanban/print" target="_blank" className="overflow-x-auto rounded-xl bg-white">
+          {user.perms.has("kanban.edit") && (
+            <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 p-2">
+              <button className="btn">Print checked cards</button>
+              <a href="/kanban/print" target="_blank" className="btn-secondary">
+                Print all cards
+              </a>
+              <span className="text-sm text-slate-500">Prints each card with its own design. Use Design to add a photo, colors and fields.</span>
+            </div>
+          )}
           <table className="table">
             <thead>
               <tr>
+                {user.perms.has("kanban.edit") && <th />}
                 <th>Item</th>
                 <th>Location</th>
                 <th>Per bin</th>
@@ -141,6 +151,11 @@ export default async function KanbanPage({ searchParams }: { searchParams: Promi
             <tbody>
               {cards.map((c) => (
                 <tr key={c.id}>
+                  {user.perms.has("kanban.edit") && (
+                    <td>
+                      <input type="checkbox" name="ids" value={c.id} aria-label={`Print ${c.item.name}`} className="h-5 w-5" />
+                    </td>
+                  )}
                   <td>
                     <b>{c.item.name}</b>
                     <div className="text-xs text-slate-500">{c.item.code}</div>
@@ -159,12 +174,24 @@ export default async function KanbanPage({ searchParams }: { searchParams: Promi
                       </Link>
                     ))}
                   </td>
-                  <td>{user.perms.has("kanban.edit") && <Link href={`/kanban/${c.id}`} className="text-raw underline">Edit</Link>}</td>
+                  <td className="whitespace-nowrap">
+                    {user.perms.has("kanban.edit") && (
+                      <>
+                        <Link href={`/kanban/${c.id}/design`} className="text-raw underline">
+                          Design
+                        </Link>
+                        {" · "}
+                        <Link href={`/kanban/${c.id}`} className="text-raw underline">
+                          Edit
+                        </Link>
+                      </>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
-        </div>
+        </form>
       )}
       <p className="mt-2 text-sm text-slate-500">{num(cards.length) ? "Tap a bin code to open its scan page." : ""}</p>
     </Shell>

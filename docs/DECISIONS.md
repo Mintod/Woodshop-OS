@@ -19,3 +19,4 @@ The requirements doc (section 16) left some questions open. Hunter chose to cust
 | SMS | Not used. In-app inbox + web push. | — |
 | Kanban sizing safety factor | 1.5 | `suggestBinQty` in `src/lib/kanban.ts`. |
 | Escalation defaults | Andon: lead at 5 min, manager at 30 min. Machine down: manager at 15 min if not acknowledged. Machine issue: lead at 24 h. Both bins empty: leads at once, manager at 2 h. Kaizen: manager at 7 days. | Settings page, per facility. |
+| Kanban card designer (KAN-9) | Each card stores its own design (`KanbanCard.design`); cards without one use the company default (`Company.settings.kanbanCardDesign`). Sizes 3×5, 4×6, 2×4 (lines up with Avery 5163) and 5½×8½. Export is the browser's Save as PDF. Each bin's card carries that bin's permanent QR, which opens the bin page with "Bin empty: reorder". | `src/lib/cardDesign.ts`, `/kanban/[id]/design`, `/kanban/print`. |

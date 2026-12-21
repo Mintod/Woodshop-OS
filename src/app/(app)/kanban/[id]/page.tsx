@@ -23,9 +23,14 @@ export default async function EditCard({ params, searchParams }: { params: Promi
       <PageTitle
         sub={`${card.location.code} · ${fmtQty(card.binQty)} ${card.item.uom} per bin`}
         actions={
-          <Link className="btn" href={`/labels/print?format=5163&type=BIN&ids=${card.bins.map((b) => b.id).join(",")}`} target="_blank">
-            Print bin labels
-          </Link>
+          <>
+            <Link className="btn" href={`/kanban/${card.id}/design`}>
+              Design and print card
+            </Link>
+            <Link className="btn-secondary" href={`/labels/print?format=5163&type=BIN&ids=${card.bins.map((b) => b.id).join(",")}`} target="_blank">
+              Print bin labels
+            </Link>
+          </>
         }
       >
         {card.item.name}
