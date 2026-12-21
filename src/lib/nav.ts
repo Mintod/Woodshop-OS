@@ -16,6 +16,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: "/kanban", label: "Kanban", icon: "🗂️", sub: "Refill board and reorder cards", perm: "inventory.view" },
       { href: "/sops", label: "SOPs", icon: "📘", sub: "Setups, procedures, safety", perm: "sop.view" },
       { href: "/andon", label: "Andon", icon: "🚨", sub: "Open calls and responses" },
+      { href: "/quality", label: "Quality", icon: "🔍", sub: "Top 3 problems, log a defect", perm: "quality.log" },
     ],
   },
   {

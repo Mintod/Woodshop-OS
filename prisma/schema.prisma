@@ -871,3 +871,58 @@ model DailyOutput {
 
   @@unique([facilityId, date])
 }
+
+// ---------------------------------------------------------------- quality
+
+/// The list of defects and lost-time reasons a facility picks from. Editable on the Quality setup page.
+model QualityType {
+  id         String         @id @default(uuid())
+  companyId  String
+  facilityId String
+  kind       String         @default("DEFECT") // DEFECT | DOWNTIME
+  name       String
+  createdAt  DateTime       @default(now())
+  archivedAt DateTime?
+  entries    QualityEntry[]
+  fixes      QualityFix[]
+
+  @@unique([facilityId, kind, name])
+}
+
+/// One logged defect or stretch of lost time. Mistakes are voided, not deleted.
+model QualityEntry {
+  id           String      @id @default(uuid())
+  companyId    String
+  facilityId   String
+  typeId       String
+  type         QualityType @relation(fields: [typeId], references: [id])
+  /// Department where it was found (or where time was lost)
+  foundInId    String?
+  /// Department where a defect started, if known
+  originId     String?
+  pieces       Int         @default(1)
+  minutesLost  Int         @default(0)
+  materialCost Decimal?    @db.Decimal(10, 2)
+  jobRef       String?
+  note         String?
+  photoId      String?
+  loggedById   String?
+  createdAt    DateTime    @default(now())
+  voidedAt     DateTime?
+
+  @@index([facilityId, createdAt])
+}
+
+/// Marking a problem solved. Entries logged before the latest fix stop counting toward the top 3.
+model QualityFix {
+  id         String      @id @default(uuid())
+  companyId  String
+  facilityId String
+  typeId     String
+  type       QualityType @relation(fields: [typeId], references: [id])
+  note       String
+  solvedById String?
+  solvedAt   DateTime    @default(now())
+
+  @@index([facilityId, solvedAt])
+}

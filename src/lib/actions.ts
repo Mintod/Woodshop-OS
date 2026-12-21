@@ -62,6 +62,18 @@ export const ACTION_SCHEMAS = {
     area: z.string().max(120).optional().nullable(),
     photo,
   }),
+  "quality.log": z.object({
+    typeId: id,
+    minutesLost: z.coerce.number().int().min(0).max(10000),
+    pieces: z.coerce.number().int().min(1).max(10000).default(1),
+    materialCost: z.coerce.number().min(0).max(1_000_000).optional().nullable(),
+    foundInId: id.optional().nullable(),
+    originId: id.optional().nullable(),
+    jobRef: z.string().max(40).optional().nullable(),
+    note: z.string().max(1000).optional().nullable(),
+    photo,
+  }),
+  "quality.void": z.object({ entryId: id }),
   "label.bad": z.object({ code: z.string().min(1).max(120), note: z.string().max(500).optional().nullable() }),
 } as const;
 
@@ -89,6 +101,8 @@ const PERMS: Record<ActionType, Permission> = {
   "sop.ack": "sop.view",
   "sop.feedback": "sop.view",
   "kaizen.submit": "kaizen.submit",
+  "quality.log": "quality.log",
+  "quality.void": "quality.log",
   "label.bad": "scan",
 };
 
@@ -362,6 +376,28 @@ async function run(tx: Tx, user: SessionUser, t: ActionType, p: Record<string, u
         actorId: user.id,
       });
       return { ok: true, message: "Thanks! Your idea was sent to the team lead." };
+    }
+    case "quality.log": {
+      const { photo: dataUrl, ...entry } = p as z.infer<(typeof ACTION_SCHEMAS)["quality.log"]>;
+      const type = await tx.qualityType.findUnique({ where: { id: entry.typeId } });
+      if (!type) throw new ActionError("Pick what went wrong");
+      sameFacility(user, type.facilityId);
+      const deptIds = [...new Set([entry.foundInId, entry.originId].filter(Boolean) as string[])];
+      if ((await tx.department.count({ where: { id: { in: deptIds }, facilityId: user.facilityId } })) !== deptIds.length) throw new ActionError("That area belongs to another facility", 403);
+      // An entry sent later from the offline queue keeps the time it happened on the device.
+      const at = deviceTime && deviceTime.getTime() < Date.now() ? deviceTime : new Date();
+      const e = await tx.qualityEntry.create({ data: { ...entry, companyId: user.companyId, facilityId: user.facilityId, loggedById: user.id, createdAt: at } });
+      const photoId = await savePhoto(tx, user.companyId, user.id, dataUrl, "QualityEntry", e.id);
+      if (photoId) await tx.qualityEntry.update({ where: { id: e.id }, data: { photoId } });
+      return { ok: true, message: `Logged: ${type.name}`, data: { undo: { type: "quality.void", payload: { entryId: e.id } } } };
+    }
+    case "quality.void": {
+      const e = await tx.qualityEntry.findUnique({ where: { id: p.entryId as string } });
+      if (!e) throw new ActionError("Entry not found", 404);
+      sameFacility(user, e.facilityId);
+      if (e.loggedById !== user.id && !user.perms.has("quality.manage")) throw new ActionError("Only a lead can remove someone else's entry", 403);
+      await tx.qualityEntry.update({ where: { id: e.id }, data: { voidedAt: new Date() } });
+      return { ok: true, message: "Entry removed" };
     }
     case "label.bad": {
       const code = normalizeCode(p.code as string);
