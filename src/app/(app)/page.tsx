@@ -64,7 +64,7 @@ export default async function Home() {
           </LinkButton>
         )}
         {user.perms.has("dashboard.view") && (
-          <LinkButton href="/dashboard" sub="Shop overview and full menu">
+          <LinkButton href="/dashboard" sub="Shop overview">
             📊 Dashboard
           </LinkButton>
         )}
