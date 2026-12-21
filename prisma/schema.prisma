@@ -415,6 +415,8 @@ model KanbanCard {
   locationId     String
   location       Location        @relation(fields: [locationId], references: [id])
   binQty         Decimal         @db.Decimal(12, 3)
+  /// Typed "where it is", e.g. "Hardware shelf, 2nd row, left". Printed on the card instead of the code when set.
+  locationNote   String?
   source         ReplenishSource @default(SUPPLIER)
   handlerGroupId String?
   notes          String?
