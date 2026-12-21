@@ -245,6 +245,7 @@ enum QrType {
   PKG
   PO
   AUD
+  SOP
 }
 
 /// One permanent short ID per labeled record (QR-1..QR-6). Never encodes quantity or status.
@@ -595,6 +596,8 @@ model SopStep {
   photoId      String?
   /// Optional settings table, e.g. [["Fence","3 1/2 in"],["Depth","1/2 in"]]
   settings     Json?
+  /// Optional https link to a video (YouTube and Vimeo play inside the step)
+  videoUrl     String?
 }
 
 model SopMachine {

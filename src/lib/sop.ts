@@ -1,7 +1,7 @@
 import type { DbLike } from "./db";
 import { createTask } from "./tasks";
 
-export type StepInput = { text: string; keyPoint?: string | null; safety?: string | null; photoId?: string | null; settings?: [string, string][] | null };
+export type StepInput = { text: string; keyPoint?: string | null; safety?: string | null; photoId?: string | null; settings?: [string, string][] | null; videoUrl?: string | null };
 
 /** Latest published version (SOP-4: only one published at a time). */
 export async function publishedVersion(tx: DbLike, sopId: string) {
@@ -30,6 +30,7 @@ export async function ensureDraft(tx: DbLike, sopId: string, userId: string | nu
           safety: s.safety,
           photoId: s.photoId,
           settings: s.settings ?? undefined,
+          videoUrl: s.videoUrl,
         })),
       },
     },
@@ -51,6 +52,7 @@ export async function saveDraftSteps(tx: DbLike, versionId: string, steps: StepI
         safety: s.safety || null,
         photoId: s.photoId || null,
         settings: s.settings && s.settings.length ? s.settings : undefined,
+        videoUrl: s.videoUrl || null,
       })),
     });
   }

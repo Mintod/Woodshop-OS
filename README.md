@@ -74,6 +74,7 @@ Everything below is done in the browser. No commands need to be run from a compu
 3. **Import** (or add by hand): locations first, then items, machines and people from CSV. Column lists are shown on the Import page.
 4. **Kanban**: create a card for each high-use hardware and consumable item, then **Labels → Kanban bins** to print A/B labels on Avery 5163.
 5. **Machines**: print machine labels, link SOPs, and mark who is qualified.
+   **SOPs**: press **New SOP** to write one or upload a PDF, then **Publish**. Shop managers and admins can publish; leads, maintenance and quality can write and send for review.
 6. **Tablets**: open the app URL in Safari or Chrome, Share → *Add to Home Screen*, pick the facility on the sign-in screen once. Builders sign in with their PIN; tablets sign out after 30 idle minutes.
 7. **Phones for handlers, techs and leads**: sign in with email, add to Home Screen, then **My tasks → Turn on notifications** (on iPhone, push only works from the Home Screen app, iOS 16.4+).
 8. **TVs**: Settings → Shop TV displays → create a link and open it full screen on the TV's browser. Tap the screen once so it can beep on new andons.

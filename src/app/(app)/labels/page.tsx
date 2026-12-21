@@ -10,6 +10,7 @@ const TYPES = [
   { key: "BIN", label: "Kanban bins" },
   { key: "LOC", label: "Locations" },
   { key: "MCH", label: "Machines" },
+  { key: "SOP", label: "SOPs" },
   { key: "ITM", label: "Items" },
   { key: "WC", label: "Work centers / benches / booths" },
   { key: "EMP", label: "Employee badges" },
