@@ -50,7 +50,7 @@ describe("daily output", () => {
   it("keeps the numbers and admin pages away from builders", () => {
     const builder = permissionsFor(["BUILDER"]);
     expect(builder.has("output.enter")).toBe(false);
-    expect(navFor(builder)[0].items.map((i) => i.label)).toEqual(["Kanban", "SOPs", "Andon", "Quality"]);
+    expect(navFor(builder)[0].items.map((i) => i.label)).toEqual(["Kanban", "SOPs", "Andon", "Quality", "Training"]);
     expect(navFor(builder).map((g) => g.title)).toEqual(["Main tools", "Shop"]);
     expect(navFor(permissionsFor(["TEAM_LEAD"]))[0].items[0].label).toBe("Dashboard");
     expect(permissionsFor(["TEAM_LEAD"]).has("output.enter")).toBe(true);

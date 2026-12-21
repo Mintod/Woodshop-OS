@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { ensureQr } from "@/lib/qr";
+import { levelFromMachine } from "@/lib/training";
 
 export async function saveMachine(formData: FormData) {
   const user = await requireUser("machines.edit");
@@ -39,7 +40,7 @@ export async function saveMachine(formData: FormData) {
 }
 
 export async function setQualification(formData: FormData) {
-  await requireUser("machines.edit");
+  const user = await requireUser("machines.edit");
   const machineId = String(formData.get("machineId"));
   const userId = String(formData.get("userId"));
   const level = String(formData.get("level"));
@@ -50,6 +51,7 @@ export async function setQualification(formData: FormData) {
       create: { machineId, userId, level },
       update: { level },
     });
+  await levelFromMachine(db, user.id, machineId, userId, level);
   revalidatePath(`/machines/${machineId}`);
 }
 
