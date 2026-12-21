@@ -2,12 +2,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import type { NavGroup } from "@/lib/nav";
 import { SignOutButton } from "./FacilitySwitcher";
 
-export type NavItem = { href: string; label: string; icon: string };
-
 /** Top-right ☰ menu with every page this person's role allows, the same for PIN and email sign-in. */
-export function NavMenu({ items, userName }: { items: NavItem[]; userName: string }) {
+export function NavMenu({ groups, userName }: { groups: NavGroup[]; userName: string }) {
   const [open, setOpen] = useState(false);
   const path = usePathname();
   const ref = useRef<HTMLDivElement>(null);
@@ -47,16 +46,21 @@ export function NavMenu({ items, userName }: { items: NavItem[]; userName: strin
             Signed in as <b className="text-slate-800">{userName}</b>
           </div>
           <nav className="py-1">
-            {items.map((n) => {
-              const active = path === n.href || (n.href !== "/" && path.startsWith(`${n.href}/`));
-              return (
-                <Link key={n.href} href={n.href} className={`flex min-h-[48px] items-center gap-3 px-4 text-lg ${active ? "bg-blue-50 font-bold text-raw" : "text-slate-800 hover:bg-slate-50"}`}>
-                  <span className="w-7 text-center text-xl">{n.icon}</span>
-                  <span className="flex-1">{n.label}</span>
-                  {n.href === "/tasks" && <span data-task-badge className="hidden min-w-[1.5rem] items-center justify-center rounded-full bg-hold px-1 text-xs text-white" />}
-                </Link>
-              );
-            })}
+            {[{ key: "home", title: "", items: [{ href: "/", label: "Home", icon: "🏠" }] }, ...groups].map((g) => (
+              <div key={g.key}>
+                {g.title && <h2 className="px-4 pb-1 pt-3 text-xs font-bold uppercase tracking-wide text-slate-500">{g.title}</h2>}
+                {g.items.map((n) => {
+                  const active = path === n.href || (n.href !== "/" && path.startsWith(`${n.href}/`));
+                  return (
+                    <Link key={n.href} href={n.href} className={`flex min-h-[48px] items-center gap-3 px-4 text-lg ${active ? "bg-blue-50 font-bold text-raw" : "text-slate-800 hover:bg-slate-50"}`}>
+                      <span className="w-7 text-center text-xl">{n.icon}</span>
+                      <span className="flex-1">{n.label}</span>
+                      {n.href === "/tasks" && <span data-task-badge className="hidden min-w-[1.5rem] items-center justify-center rounded-full bg-hold px-1 text-xs text-white" />}
+                    </Link>
+                  );
+                })}
+              </div>
+            ))}
           </nav>
           <div className="border-t border-slate-100 px-2 pt-1">
             <SignOutButton className="flex min-h-[48px] w-full items-center gap-3 rounded-lg px-2 text-left text-lg text-slate-700 hover:bg-slate-50" />

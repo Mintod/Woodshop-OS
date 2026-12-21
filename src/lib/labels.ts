@@ -61,6 +61,21 @@ export async function labelData(companyId: string, facilityId: string, type: QrT
         color: SLATE,
         lines: [[m.make, m.model].filter(Boolean).join(" "), m.department?.name ?? "", "Scan for SOPs, setups, report issue"].filter(Boolean),
       });
+  } else if (type === "SOP") {
+    const sops = await db.sop.findMany({
+      where: { companyId, archivedAt: null, OR: [{ facilityId }, { facilityId: null }], ...(ids ? { id: { in: ids } } : { versions: { some: { status: "PUBLISHED" } } }) },
+      include: { machines: { include: { machine: true } } },
+      orderBy: { title: "asc" },
+    });
+    for (const s of sops)
+      out.push({
+        recordId: s.id,
+        shortId: await qr(s.id, "SOP"),
+        title: s.title,
+        band: `SOP · ${s.type}`,
+        color: SLATE,
+        lines: [s.machines.map((m) => m.machine.name).join(", "), "Scan for the current steps"].filter(Boolean),
+      });
   } else if (type === "ITM") {
     const items = await db.item.findMany({ where: { companyId, archivedAt: null, ...(ids ? { id: { in: ids } } : {}) }, orderBy: { name: "asc" } });
     for (const i of items) out.push({ recordId: i.id, shortId: await qr(i.id, "ITM"), title: i.name, band: `ITEM · ${i.category}`, color: BLUE, lines: [i.code, i.uom] });

@@ -245,6 +245,7 @@ enum QrType {
   PKG
   PO
   AUD
+  SOP
 }
 
 /// One permanent short ID per labeled record (QR-1..QR-6). Never encodes quantity or status.
@@ -415,6 +416,8 @@ model KanbanCard {
   locationId     String
   location       Location        @relation(fields: [locationId], references: [id])
   binQty         Decimal         @db.Decimal(12, 3)
+  /// Typed "where it is", e.g. "Hardware shelf, 2nd row, left". Printed on the card instead of the code when set.
+  locationNote   String?
   source         ReplenishSource @default(SUPPLIER)
   handlerGroupId String?
   notes          String?
@@ -593,6 +596,8 @@ model SopStep {
   photoId      String?
   /// Optional settings table, e.g. [["Fence","3 1/2 in"],["Depth","1/2 in"]]
   settings     Json?
+  /// Optional https link to a video (YouTube and Vimeo play inside the step)
+  videoUrl     String?
 }
 
 model SopMachine {
@@ -838,4 +843,31 @@ model ProcessedAction {
 model Counter {
   key   String @id
   value Int    @default(0)
+}
+
+// ---------------------------------------------------------------- daily output
+
+/// One row per facility per day, entered by a lead at the end of the day.
+/// Targets are copied from facility settings when the day is entered, so changing a
+/// target later does not rewrite past days.
+model DailyOutput {
+  id                    String   @id @default(uuid())
+  companyId             String
+  facilityId            String
+  date                  DateTime @db.Date
+  pieces                Int
+  people                Int
+  /// Total labor hours, everyone added together
+  hours                 Decimal  @db.Decimal(8, 2)
+  /// Sales value of what was finished; optional
+  dollars               Decimal? @db.Decimal(12, 2)
+  note                  String?
+  targetPieces          Decimal? @db.Decimal(8, 2)
+  targetDollarsPerHour  Decimal? @db.Decimal(10, 2)
+  targetMinutesPerPiece Decimal? @db.Decimal(10, 2)
+  enteredById           String?
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  @@unique([facilityId, date])
 }

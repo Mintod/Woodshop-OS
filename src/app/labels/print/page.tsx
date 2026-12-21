@@ -34,7 +34,7 @@ export default async function PrintLabels({ searchParams }: { searchParams: Prom
     <div className="label-print">
         <style>{`
           @page { size: ${f.page}; margin: 0; }
-          * { box-sizing: border-box; }
+          * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
           body { margin: 0 !important; background: #fff !important; }
           .label-print { font-family: Arial, Helvetica, sans-serif; color: #111; }
           .sheet { width: ${f.page === "letter" ? "8.5in" : "4in"}; height: ${f.page === "letter" ? "11in" : "6in"}; padding: ${f.top}in 0 0 ${f.left}in; page-break-after: always; display: grid;

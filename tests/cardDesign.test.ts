@@ -39,3 +39,24 @@ describe("kanban card designer (KAN-9)", () => {
     expect(c.faces[0].values.location).toBe(s.loc.code);
   });
 });
+
+describe("kanban card locations before shelves are set up", () => {
+  it("creates typed or blank locations once and shows the typed words on the card", async () => {
+    const s = await makeShop();
+    const { findOrCreateLocation } = await import("@/lib/locations");
+    const tbd = await findOrCreateLocation(db, s.company.id, s.facility.id, "");
+    expect(tbd.code).toBe("TBD");
+    expect((await findOrCreateLocation(db, s.company.id, s.facility.id, "  ")).id).toBe(tbd.id);
+    const shelf = await findOrCreateLocation(db, s.company.id, s.facility.id, "hw shelf 2");
+    expect(shelf.code).toBe("HW-SHELF-2");
+    expect(await db.qrCode.count({ where: { recordId: shelf.id, type: "LOC" } })).toBe(1);
+
+    await db.kanbanCard.update({ where: { id: s.card.id }, data: { locationId: tbd.id } });
+    let [c] = await designedCards(s.company.id, s.facility.id, [s.card.id]);
+    expect(c.faces[0].values.location).toBe("Not set yet");
+    await db.kanbanCard.update({ where: { id: s.card.id }, data: { locationNote: "Hardware shelf, top left" } });
+    [c] = await designedCards(s.company.id, s.facility.id, [s.card.id]);
+    expect(c.faces[0].values.location).toBe("Hardware shelf, top left");
+    expect(c.locationCode).toBe("TBD");
+  });
+});

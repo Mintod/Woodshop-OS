@@ -3,6 +3,7 @@ import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { fmtQty, num } from "@/lib/numbers";
 import { qrFor } from "@/lib/qr";
+import { UNSET_LOCATION_CODE } from "@/lib/cardDesign";
 import { Shell, PageTitle } from "@/components/Shell";
 import { SmallAction } from "@/components/ActionButton";
 import { Empty, Pill, ago } from "@/components/ui";
@@ -160,7 +161,10 @@ export default async function KanbanPage({ searchParams }: { searchParams: Promi
                     <b>{c.item.name}</b>
                     <div className="text-xs text-slate-500">{c.item.code}</div>
                   </td>
-                  <td>{c.location.code}</td>
+                  <td>
+                    {c.location.code === UNSET_LOCATION_CODE ? <span className="text-slate-400">Not set</span> : c.location.code}
+                    {c.locationNote && <div className="text-xs text-slate-500">{c.locationNote}</div>}
+                  </td>
                   <td>
                     {fmtQty(c.binQty)} {c.item.uom}
                   </td>

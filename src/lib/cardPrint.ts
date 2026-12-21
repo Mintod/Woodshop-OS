@@ -1,9 +1,9 @@
 import { db } from "./db";
 import { fmtQty } from "./numbers";
 import { ensureQr, qrSvg } from "./qr";
-import { companyDefaultDesign, readDesign, type CardDesign, type CardFaceData, type CardField } from "./cardDesign";
+import { companyDefaultDesign, locationText, readDesign, type CardDesign, type CardFaceData, type CardField } from "./cardDesign";
 
-export type DesignedCard = { cardId: string; design: CardDesign; faces: CardFaceData[] };
+export type DesignedCard = { cardId: string; design: CardDesign; faces: CardFaceData[]; locationCode: string; locationNote: string };
 
 /**
  * Load kanban cards with everything their printed face needs: the saved design (or the
@@ -28,7 +28,7 @@ export async function designedCards(companyId: string, facilityId: string, cardI
     const values: Partial<Record<CardField, string>> = {
       code: c.item.code,
       part: c.item.supplierSku ?? "",
-      location: c.location.code,
+      location: locationText(c.location.code, c.locationNote),
       binQty: `${fmtQty(c.binQty)} ${uom}`,
       reorderQty: `${fmtQty(il?.reorderQty ?? c.binQty)} ${uom}`,
       supplier: c.item.defaultSupplier?.name ?? { SUPPLIER: "Supplier", STORES: "Stores / overflow", IN_HOUSE: "Made in-house" }[c.source],
@@ -41,7 +41,7 @@ export async function designedCards(companyId: string, facilityId: string, cardI
       const shortId = (await ensureQr(db, companyId, "BIN", b.id)).shortId;
       faces.push({ itemName: c.item.name, values, binLabel: b.label, binCount: c.bins.length, shortId, qrSvg: await qrSvg(shortId), itemPhotoId: c.item.photo });
     }
-    out.push({ cardId: c.id, design, faces });
+    out.push({ cardId: c.id, design, faces, locationCode: c.location.code, locationNote: c.locationNote ?? "" });
   }
   return out;
 }

@@ -1,11 +1,31 @@
 "use client";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { KanbanCardFace } from "@/components/KanbanCardFace";
-import { CARD_COLORS, CARD_FIELDS, CARD_SIZES, binsToPrint, cardInches, type CardDesign, type CardFaceData, type CardField, type CardSize } from "@/lib/cardDesign";
+import { CARD_COLORS, CARD_FIELDS, CARD_SIZES, UNSET_LOCATION_CODE, binsToPrint, cardInches, locationText, type CardDesign, type CardFaceData, type CardField, type CardSize } from "@/lib/cardDesign";
 import { fileToDataUrl, uploadPhoto } from "@/lib/client/image";
 import { saveCardDesign } from "./actions";
 
-export function DesignClient({ cardId, initial, companyDefault, faces, canSetDefault }: { cardId: string; initial: CardDesign; companyDefault: CardDesign; faces: CardFaceData[]; canSetDefault: boolean }) {
+export function DesignClient({
+  cardId,
+  initial,
+  companyDefault,
+  faces,
+  canSetDefault,
+  locationCode,
+  locationNote,
+  locations,
+}: {
+  cardId: string;
+  initial: CardDesign;
+  companyDefault: CardDesign;
+  faces: CardFaceData[];
+  canSetDefault: boolean;
+  locationCode: string;
+  locationNote: string;
+  locations: { code: string; name: string }[];
+}) {
+  const [locCode, setLocCode] = useState(locationCode === UNSET_LOCATION_CODE ? "" : locationCode);
+  const [locNote, setLocNote] = useState(locationNote);
   const [d, setD] = useState<CardDesign>(initial);
   const [bin, setBin] = useState(0);
   const [localPhoto, setLocalPhoto] = useState<string | null>(null);
@@ -19,7 +39,8 @@ export function DesignClient({ cardId, initial, companyDefault, faces, canSetDef
     setD((x) => ({ ...x, [k]: v }));
     setMsg(null);
   };
-  const face = faces[Math.min(bin, faces.length - 1)];
+  const rawFace = faces[Math.min(bin, faces.length - 1)];
+  const face = rawFace && { ...rawFace, values: { ...rawFace.values, location: locationText(locCode.trim().toUpperCase() || UNSET_LOCATION_CODE, locNote) } };
   const hasItemPhoto = !!faces[0]?.itemPhotoId;
   const printed = binsToPrint(d, faces).length;
 
@@ -41,7 +62,7 @@ export function DesignClient({ cardId, initial, companyDefault, faces, canSetDef
 
   function save(thenPrint: boolean) {
     start(async () => {
-      const r = await saveCardDesign(cardId, d, { makeDefault, applyToAll });
+      const r = await saveCardDesign(cardId, d, { makeDefault, applyToAll }, { locationCode: locCode, locationNote: locNote });
       if (!r.ok) return setMsg({ ok: false, text: r.message });
       setMsg({ ok: true, text: applyToAll ? "Saved, and applied to every card in this facility." : makeDefault ? "Saved, and set as the default for new cards." : "Saved." });
       setMakeDefault(false);
@@ -96,6 +117,35 @@ export function DesignClient({ cardId, initial, companyDefault, faces, canSetDef
           <div>
             <label className="label">Band text</label>
             <input className="input" maxLength={60} value={d.bandText} onChange={(e) => set("bandText", e.target.value)} />
+          </div>
+        </section>
+
+        <section className="card space-y-3">
+          <h2 className="font-bold">Location</h2>
+          <div>
+            <label className="label">Where it is (printed on the card)</label>
+            <input className="input" maxLength={80} placeholder="e.g. Hardware shelf, 2nd row, left" value={locNote} onChange={(e) => (setLocNote(e.target.value), setMsg(null))} />
+          </div>
+          <div>
+            <label className="label">Location code (optional)</label>
+            <input
+              className="input uppercase placeholder:normal-case"
+              list="design-location-codes"
+              autoComplete="off"
+              placeholder="Blank = not set yet"
+              value={locCode}
+              onChange={(e) => (setLocCode(e.target.value), setMsg(null))}
+            />
+            <datalist id="design-location-codes">
+              {locations
+                .filter((l) => l.code !== UNSET_LOCATION_CODE)
+                .map((l) => (
+                  <option key={l.code} value={l.code}>
+                    {l.name}
+                  </option>
+                ))}
+            </datalist>
+            <p className="mt-1 text-xs text-slate-500">Pick a shelf code or type a new one once the shelf is labeled. The card shows the &quot;where it is&quot; words if you fill them in, otherwise the code.</p>
           </div>
         </section>
 

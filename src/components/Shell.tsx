@@ -1,35 +1,16 @@
 import Link from "next/link";
 import type { SessionUser } from "@/lib/auth";
-import type { Permission } from "@/lib/permissions";
+import { navFor } from "@/lib/nav";
 import { AndonButton } from "./AndonButton";
 import { LiveStatus } from "./LiveStatus";
 import { FacilitySwitcher } from "./FacilitySwitcher";
 import { NavMenu } from "./NavMenu";
-
-const NAV: { href: string; label: string; icon: string; perm?: Permission }[] = [
-  { href: "/dashboard", label: "Dashboard", icon: "📊", perm: "dashboard.view" },
-  { href: "/scan", label: "Scan", icon: "📷" },
-  { href: "/tasks", label: "My tasks", icon: "✅" },
-  { href: "/kanban", label: "Kanban", icon: "🗂️", perm: "inventory.view" },
-  { href: "/inventory", label: "Inventory", icon: "📦", perm: "inventory.view" },
-  { href: "/locations", label: "Locations", icon: "📍", perm: "inventory.view" },
-  { href: "/machines", label: "Machines", icon: "⚙️" },
-  { href: "/maintenance", label: "Maintenance", icon: "🔧", perm: "maintenance.report" },
-  { href: "/sops", label: "Standard work", icon: "📘", perm: "sop.view" },
-  { href: "/andon", label: "Andon", icon: "🚨" },
-  { href: "/kaizen", label: "Improvement", icon: "💡" },
-  { href: "/labels", label: "Labels", icon: "🏷️", perm: "labels.print" },
-  { href: "/people", label: "People", icon: "👥", perm: "people.edit" },
-  { href: "/settings", label: "Settings", icon: "🛠️", perm: "settings.edit" },
-  { href: "/audit", label: "Audit log", icon: "📜", perm: "audit.view" },
-];
 
 /**
  * App frame. Floor mode (shared tablets): big bottom bar with Home, Scan, Tasks and the red
  * Andon button on every screen (section 13). Both modes have the same top-right ☰ menu, filtered by role.
  */
 export function Shell({ user, children, andonContext }: { user: SessionUser; children: React.ReactNode; andonContext?: { machineId?: string; workCenterId?: string; locationText?: string } }) {
-  const nav = NAV.filter((n) => !n.perm || user.perms.has(n.perm));
   const floor = user.mode === "floor";
   return (
     <div className={floor ? "floor min-h-screen pb-28" : "min-h-screen"}>
@@ -40,7 +21,7 @@ export function Shell({ user, children, andonContext }: { user: SessionUser; chi
             Shop<span className="text-raw">OS</span>
           </Link>
           <FacilitySwitcher current={user.facilityId} facilities={user.facilities} />
-          <NavMenu items={nav.map(({ href, label, icon }) => ({ href, label, icon }))} userName={user.name} />
+          <NavMenu groups={navFor(user.perms)} userName={user.name} />
         </div>
       </header>
       <main className="mx-auto max-w-6xl px-4 py-4">{children}</main>

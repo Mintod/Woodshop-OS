@@ -1,7 +1,9 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { requireUser, type SessionUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { normalizeCode, qrFor } from "@/lib/qr";
+import { locationText } from "@/lib/cardDesign";
 import { fmtQty, num } from "@/lib/numbers";
 import { Shell } from "@/components/Shell";
 import { ActionButton } from "@/components/ActionButton";
@@ -59,6 +61,8 @@ export default async function ScanResult({ params }: { params: Promise<{ code: s
       return <ItemPage user={user} itemId={qr.recordId} />;
     case "WC":
       return <WorkCenterPage user={user} wcId={qr.recordId} />;
+    case "SOP":
+      redirect(`/sops/${qr.recordId}`);
     case "EMP":
       return <EmployeePage user={user} userId={qr.recordId} />;
     default:
@@ -108,7 +112,7 @@ async function BinPage({ user, binId, code }: { user: SessionUser; binId: string
         photo={card.item.photo}
         sub={
           <>
-            {card.item.code} · {card.location.code} · Bin <b>{bin.label}</b> of {card.bins.length} · {fmtQty(card.binQty)} {card.item.uom} per bin
+            {card.item.code} · {locationText(card.location.code, card.locationNote)} · Bin <b>{bin.label}</b> of {card.bins.length} · {fmtQty(card.binQty)} {card.item.uom} per bin
           </>
         }
         right={signaled ? <Pill cls="bg-hold text-white">SIGNALED</Pill> : <Pill cls="bg-green-100 text-green-800">In use</Pill>}

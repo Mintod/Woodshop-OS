@@ -12,13 +12,22 @@ export default async function DesignCard({ params }: { params: Promise<{ id: str
   const { id } = await params;
   const [card] = await designedCards(user.companyId, user.facilityId, [id]);
   if (!card) notFound();
-  const company = await db.company.findUniqueOrThrow({ where: { id: user.companyId } });
+  const [company, locations] = await Promise.all([
+    db.company.findUniqueOrThrow({ where: { id: user.companyId } }),
+    db.location.findMany({ where: { facilityId: user.facilityId, archivedAt: null }, orderBy: { code: "asc" }, select: { code: true, name: true } }),
+  ]);
   return (
     <Shell user={user}>
       <PageTitle sub="Change anything on the left; the preview shows the card at its printed size. Each bin gets its own QR, which opens the bin's page to reorder.">
         Design card: {card.faces[0]?.itemName ?? "kanban card"}
       </PageTitle>
-      <DesignClient cardId={card.cardId} initial={card.design} companyDefault={companyDefaultDesign(company.settings)} faces={card.faces} canSetDefault={user.perms.has("settings.edit")} />
+      <DesignClient
+        cardId={card.cardId} initial={card.design} companyDefault={companyDefaultDesign(company.settings)} faces={card.faces}
+        canSetDefault={user.perms.has("settings.edit")}
+        locationCode={card.locationCode}
+        locationNote={card.locationNote}
+        locations={locations}
+      />
     </Shell>
   );
 }
