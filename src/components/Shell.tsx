@@ -25,7 +25,7 @@ const NAV: { href: string; label: string; perm?: Permission }[] = [
 
 /**
  * App frame. Floor mode (shared tablets): big bottom bar with Home, Scan, Tasks and the red
- * Andon button on every screen (section 13). Office mode: top navigation.
+ * Andon button on every screen (section 13). Both modes show the same top menu, filtered by role.
  */
 export function Shell({ user, children, andonContext }: { user: SessionUser; children: React.ReactNode; andonContext?: { machineId?: string; workCenterId?: string; locationText?: string } }) {
   const nav = NAV.filter((n) => !n.perm || user.perms.has(n.perm));
