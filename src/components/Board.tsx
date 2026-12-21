@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import type { BoardData } from "@/lib/board";
+import { TimerTile } from "./TimerTile";
 
 const STATUS_LABEL: Record<string, string> = { DOWN: "DOWN", RUNNING_WITH_ISSUE: "Issue", UNDER_PM: "PM" };
 
@@ -104,6 +105,16 @@ export function Board({ token, tv, initial }: { token?: string; tv?: boolean; in
           </ul>
         </section>
       </div>
+      {data.timers.length > 0 && (
+        <section className={`mt-4 ${panel(tv)}`}>
+          <h2 className={`${head} mb-3 font-black`}>⏱️ Jobs being timed</h2>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {data.timers.map((t) => (
+              <TimerTile key={t.id} run={t} serverNow={data.generatedAt} size={tv ? "tv" : "md"} />
+            ))}
+          </div>
+        </section>
+      )}
       {!tv && (
         <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-5">
           <Stat label="Open tasks" value={data.stats.openTasks} />

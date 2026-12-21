@@ -11,6 +11,7 @@ import { claimTask, closeTasksForSource, createTask } from "./tasks";
 import { sopFeedback } from "./sop";
 import { normalizeCode } from "./qr";
 import { deliverPendingPush } from "./push";
+import { TimerError, cancelRun, finishRun, pauseRun, resumeRun, startRun } from "./timer";
 
 /**
  * Every floor action goes through this one dispatcher, online or replayed from the offline
@@ -74,6 +75,11 @@ export const ACTION_SCHEMAS = {
     photo,
   }),
   "quality.void": z.object({ entryId: id }),
+  "timer.start": z.object({ standardId: id, pieces: z.coerce.number().int().min(1).max(1000), jobRef: z.string().max(40).optional().nullable() }),
+  "timer.pause": z.object({ runId: id }),
+  "timer.resume": z.object({ runId: id }),
+  "timer.finish": z.object({ runId: id, minutes: z.coerce.number().int().min(1).max(10000).optional().nullable(), reasonId: id.optional().nullable() }),
+  "timer.cancel": z.object({ runId: id }),
   "label.bad": z.object({ code: z.string().min(1).max(120), note: z.string().max(500).optional().nullable() }),
 } as const;
 
@@ -103,6 +109,11 @@ const PERMS: Record<ActionType, Permission> = {
   "kaizen.submit": "kaizen.submit",
   "quality.log": "quality.log",
   "quality.void": "quality.log",
+  "timer.start": "timer.use",
+  "timer.pause": "timer.use",
+  "timer.resume": "timer.use",
+  "timer.finish": "timer.use",
+  "timer.cancel": "timer.use",
   "label.bad": "scan",
 };
 
@@ -148,9 +159,11 @@ export async function performAction(
   }
 
   const deviceTime = opts.deviceTime ? new Date(opts.deviceTime) : null;
+  // An action replayed from the offline queue keeps the time it happened; otherwise the server's clock wins.
+  const at = opts.offline && deviceTime && deviceTime.getTime() < Date.now() ? deviceTime : new Date();
   const result = await db.$transaction(
     async (tx) => {
-      const r = await run(tx, user, t, p, deviceTime);
+      const r = await run(tx, user, t, p, deviceTime, at);
       if (opts.clientId) {
         await tx.processedAction.create({
           data: { clientId: opts.clientId, userId: user.id, type: t, result: r as unknown as Prisma.InputJsonValue },
@@ -178,7 +191,17 @@ async function resolveBinId(tx: Tx, p: Record<string, unknown>) {
   return qr.recordId;
 }
 
-async function run(tx: Tx, user: SessionUser, t: ActionType, p: Record<string, unknown>, deviceTime: Date | null): Promise<ActionResult> {
+/** Show the timer's own messages to the builder instead of a server error. */
+async function timer<T>(fn: () => Promise<T>): Promise<T> {
+  try {
+    return await fn();
+  } catch (e) {
+    if (e instanceof TimerError) throw new ActionError(e.message, 409);
+    throw e;
+  }
+}
+
+async function run(tx: Tx, user: SessionUser, t: ActionType, p: Record<string, unknown>, deviceTime: Date | null, at: Date): Promise<ActionResult> {
   const base = { companyId: user.companyId, facilityId: user.facilityId, userId: user.id, deviceId: user.deviceId ?? null, deviceTime };
   switch (t) {
     case "bin.signal": {
@@ -384,8 +407,6 @@ async function run(tx: Tx, user: SessionUser, t: ActionType, p: Record<string, u
       sameFacility(user, type.facilityId);
       const deptIds = [...new Set([entry.foundInId, entry.originId].filter(Boolean) as string[])];
       if ((await tx.department.count({ where: { id: { in: deptIds }, facilityId: user.facilityId } })) !== deptIds.length) throw new ActionError("That area belongs to another facility", 403);
-      // An entry sent later from the offline queue keeps the time it happened on the device.
-      const at = deviceTime && deviceTime.getTime() < Date.now() ? deviceTime : new Date();
       const e = await tx.qualityEntry.create({ data: { ...entry, companyId: user.companyId, facilityId: user.facilityId, loggedById: user.id, createdAt: at } });
       const photoId = await savePhoto(tx, user.companyId, user.id, dataUrl, "QualityEntry", e.id);
       if (photoId) await tx.qualityEntry.update({ where: { id: e.id }, data: { photoId } });
@@ -399,6 +420,32 @@ async function run(tx: Tx, user: SessionUser, t: ActionType, p: Record<string, u
       await tx.qualityEntry.update({ where: { id: e.id }, data: { voidedAt: new Date() } });
       return { ok: true, message: "Entry removed" };
     }
+    case "timer.start": {
+      const r = await timer(() => startRun(tx, user, p as z.infer<(typeof ACTION_SCHEMAS)["timer.start"]>, at));
+      return { ok: true, message: `Started: ${r.standard.name}` };
+    }
+    case "timer.pause":
+      await timer(() => pauseRun(tx, user, p.runId as string, at));
+      return { ok: true, message: "Paused" };
+    case "timer.resume":
+      await timer(() => resumeRun(tx, user, p.runId as string, at));
+      return { ok: true, message: "Back to work" };
+    case "timer.finish": {
+      const r = await timer(() => finishRun(tx, user, p.runId as string, p.minutes as number | null, at));
+      const over = r.targetMinutes ? r.workedMinutes! - r.targetMinutes : 0;
+      if (p.reasonId && over > 0) {
+        const type = await tx.qualityType.findFirst({ where: { id: p.reasonId as string, facilityId: user.facilityId, kind: "DOWNTIME" } });
+        if (!type) throw new ActionError("Pick a reason from the list");
+        const std = await tx.workStandard.findUniqueOrThrow({ where: { id: r.standardId } });
+        await tx.qualityEntry.create({
+          data: { companyId: user.companyId, facilityId: user.facilityId, typeId: type.id, minutesLost: over, jobRef: r.jobRef, note: `From the timer: ${std.name}`, loggedById: user.id, createdAt: at },
+        });
+      }
+      return { ok: true, message: over > 0 || !r.targetMinutes ? "Finished. Nice work!" : "Finished on target!" };
+    }
+    case "timer.cancel":
+      await timer(() => cancelRun(tx, user, p.runId as string, user.perms.has("timer.manage"), at));
+      return { ok: true, message: "Timer thrown away" };
     case "label.bad": {
       const code = normalizeCode(p.code as string);
       await createTask(tx, {
