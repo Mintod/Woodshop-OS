@@ -4,14 +4,16 @@ import { navFor } from "@/lib/nav";
 import { AndonButton } from "./AndonButton";
 import { LiveStatus } from "./LiveStatus";
 import { FacilitySwitcher } from "./FacilitySwitcher";
+import { Crumbs } from "./Crumbs";
 import { NavMenu } from "./NavMenu";
 
 /**
  * App frame. Floor mode (shared tablets): big bottom bar with Home, Scan, Tasks and the red
  * Andon button on every screen (section 13). Both modes have the same top-right ☰ menu, filtered by role.
  */
-export function Shell({ user, children, andonContext }: { user: SessionUser; children: React.ReactNode; andonContext?: { machineId?: string; workCenterId?: string; locationText?: string } }) {
+export function Shell({ user, children, andonContext, crumb }: { user: SessionUser; children: React.ReactNode; /** Name of the open record, for the trail at the top */ crumb?: string; andonContext?: { machineId?: string; workCenterId?: string; locationText?: string } }) {
   const floor = user.mode === "floor";
+  const groups = navFor(user.perms);
   return (
     <div className={floor ? "floor min-h-screen pb-28" : "min-h-screen"}>
       <LiveStatus />
@@ -21,10 +23,13 @@ export function Shell({ user, children, andonContext }: { user: SessionUser; chi
             Shop<span className="text-raw">OS</span>
           </Link>
           <FacilitySwitcher current={user.facilityId} facilities={user.facilities} />
-          <NavMenu groups={navFor(user.perms)} userName={user.name} />
+          <NavMenu groups={groups} userName={user.name} />
         </div>
       </header>
-      <main className="mx-auto max-w-6xl px-4 py-4">{children}</main>
+      <main className="mx-auto max-w-6xl px-4 py-4">
+        <Crumbs groups={groups} name={crumb} />
+        {children}
+      </main>
       {floor && (
         <nav className="no-print fixed inset-x-0 bottom-0 z-[60] border-t border-slate-300 bg-white p-2">
           <div className="mx-auto flex max-w-3xl gap-2">

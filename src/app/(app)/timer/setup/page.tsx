@@ -1,8 +1,8 @@
-import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { standardStats } from "@/lib/timer";
 import { Shell, PageTitle } from "@/components/Shell";
+import { ExportLink } from "@/components/ExportLink";
 import { Empty } from "@/components/ui";
 import { addStandard, removeStandard, saveStandard, targetFromAverage } from "../actions";
 
@@ -15,9 +15,7 @@ export default async function TimerSetup() {
       <PageTitle
         sub="Averages cover the last 90 days"
         actions={
-          <Link href="/timer" className="btn-secondary">
-            Back to timer
-          </Link>
+          <ExportLink user={user} kind="timer" />
         }
       >
         Pieces and targets

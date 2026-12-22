@@ -17,7 +17,7 @@ export default async function DesignCard({ params }: { params: Promise<{ id: str
     db.location.findMany({ where: { facilityId: user.facilityId, archivedAt: null }, orderBy: { code: "asc" }, select: { code: true, name: true } }),
   ]);
   return (
-    <Shell user={user}>
+    <Shell user={user} crumb={card.faces[0]?.itemName ?? "Card"}>
       <PageTitle sub="Change anything on the left; the preview shows the card at its printed size. Each bin gets its own QR, which opens the bin's page to reorder.">
         Design card: {card.faces[0]?.itemName ?? "kanban card"}
       </PageTitle>

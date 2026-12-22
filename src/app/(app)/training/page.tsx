@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { trainingData, type TrainingSkill } from "@/lib/training";
 import { ALONE, LEVELS } from "@/lib/trainingLevels";
 import { Shell, PageTitle } from "@/components/Shell";
+import { ExportLink } from "@/components/ExportLink";
 import { Empty, Pill } from "@/components/ui";
 import { addSkill, startMatrix, wantToLearn } from "./actions";
 import { LevelSelect } from "./LevelSelect";
@@ -19,7 +20,7 @@ export default async function TrainingPage() {
   const seeAll = manage || user.perms.has("dashboard.view");
   return (
     <Shell user={user}>
-      <PageTitle sub={seeAll ? "Who can do what, and where you need a backup" : "What you can do, and what you want to learn next"}>Training</PageTitle>
+      <PageTitle sub={seeAll ? "Who can do what, and where you need a backup" : "What you can do, and what you want to learn next"} actions={skills.length > 0 && <ExportLink user={user} kind="training" />}>Training</PageTitle>
       {skills.length === 0 ? (
         <>
           <Empty>No skills in the matrix yet.{manage ? "" : " A lead or manager sets it up."}</Empty>

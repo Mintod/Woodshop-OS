@@ -5,6 +5,7 @@ import { Prisma, type ReplenishSource } from "@prisma/client";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { ensureQr } from "@/lib/qr";
+import { linkableSop } from "@/lib/sop";
 import { findOrCreateLocation } from "@/lib/locations";
 
 /** Screen 8: create or edit a two-bin kanban card. New cards get bin A and B with their own QR. */
@@ -25,15 +26,17 @@ export async function saveCard(formData: FormData) {
     if (!existing || existing.facilityId !== user.facilityId) throw new Error("Card not found in this facility");
   }
 
+  const sopId = await linkableSop(db, user, String(formData.get("sopId") || "") || null);
+
   const cardId = await db.$transaction(async (tx) => {
     // Blank or new codes are fine: the location is found or created (blank = "TBD", not set yet).
     const locationId = (await findOrCreateLocation(tx, user.companyId, user.facilityId, locationCode)).id;
     let card;
     if (id) {
-      card = await tx.kanbanCard.update({ where: { id }, data: { itemId, locationId, locationNote, binQty: new Prisma.Decimal(binQty), source, handlerGroupId, notes } });
+      card = await tx.kanbanCard.update({ where: { id }, data: { itemId, locationId, locationNote, binQty: new Prisma.Decimal(binQty), source, handlerGroupId, notes, sopId } });
     } else {
       card = await tx.kanbanCard.create({
-        data: { companyId: user.companyId, facilityId: user.facilityId, itemId, locationId, locationNote, binQty: new Prisma.Decimal(binQty), source, handlerGroupId, notes },
+        data: { companyId: user.companyId, facilityId: user.facilityId, itemId, locationId, locationNote, binQty: new Prisma.Decimal(binQty), source, handlerGroupId, notes, sopId },
       });
       for (const label of ["A", "B", "C"].slice(0, binCount)) {
         const bin = await tx.kanbanBin.create({ data: { companyId: user.companyId, kanbanCardId: card.id, label } });

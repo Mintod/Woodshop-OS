@@ -29,7 +29,7 @@ export default async function MachineDetail({ params, searchParams }: { params: 
   const downHours = tickets.reduce((s, t) => s + (t.downtimeStart ? ((t.downtimeEnd ?? new Date()).getTime() - t.downtimeStart.getTime()) / 3600000 : 0), 0);
   const canEdit = user.perms.has("machines.edit");
   return (
-    <Shell user={user} andonContext={{ machineId: m.id }}>
+    <Shell user={user} crumb={m.name} andonContext={{ machineId: m.id }}>
       <PageTitle
         sub={[m.make, m.model, m.department?.name, qr].filter(Boolean).join(" · ")}
         actions={

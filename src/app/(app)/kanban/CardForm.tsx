@@ -1,15 +1,22 @@
 import { db } from "@/lib/db";
 import type { SessionUser } from "@/lib/auth";
 import { saveCard } from "./actions";
+import { PUBLISHED } from "@/lib/sop";
 import { UNSET_LOCATION_CODE } from "@/lib/cardDesign";
 
-type CardLike = { id: string; itemId: string; locationId: string; location?: { code: string } | null; locationNote: string | null; binQty: unknown; source: string; handlerGroupId: string | null; notes: string | null } | null;
+type CardLike = { id: string; itemId: string; locationId: string; location?: { code: string } | null; locationNote: string | null; binQty: unknown; source: string; handlerGroupId: string | null; notes: string | null; sopId: string | null } | null;
 
 export async function CardForm({ user, card, defaults }: { user: SessionUser; card: CardLike; defaults?: { itemId?: string; locationId?: string } }) {
-  const [items, locations, groups] = await Promise.all([
+  const [items, locations, groups, sops] = await Promise.all([
     db.item.findMany({ where: { companyId: user.companyId, archivedAt: null }, orderBy: { name: "asc" } }),
     db.location.findMany({ where: { facilityId: user.facilityId, archivedAt: null }, orderBy: { code: "asc" } }),
     db.group.findMany({ where: { facilityId: user.facilityId }, orderBy: { name: "asc" } }),
+    db.sop.findMany({
+      // The linked one stays in the list even if it was made inactive, so saving the card doesn't drop it.
+      where: { companyId: user.companyId, AND: [{ OR: [{ facilityId: user.facilityId }, { facilityId: null }] }, { OR: [{ archivedAt: null }, { id: card?.sopId ?? "" }] }] },
+      include: PUBLISHED,
+      orderBy: { title: "asc" },
+    }),
   ]);
   const locCode = card?.location?.code ?? locations.find((l) => l.id === defaults?.locationId)?.code ?? "";
   return (
@@ -86,6 +93,21 @@ export async function CardForm({ user, card, defaults }: { user: SessionUser; ca
             </option>
           ))}
         </select>
+      </div>
+      <div>
+        <label className="label" htmlFor="card-sop">
+          SOP for this item (optional)
+        </label>
+        <select id="card-sop" name="sopId" className="input" defaultValue={card?.sopId ?? ""}>
+          <option value="">None</option>
+          {sops.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.title}
+              {s.archivedAt ? " (inactive)" : s.versions.length ? "" : " (not published yet)"}
+            </option>
+          ))}
+        </select>
+        <p className="mt-1 text-xs text-slate-500">Opens from the bin&apos;s QR code, for example how to order it or how to use it. Builders see it once it&apos;s published.</p>
       </div>
       <div>
         <label className="label">Notes</label>

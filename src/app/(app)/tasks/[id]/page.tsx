@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -14,7 +13,7 @@ export default async function TaskDetail({ params }: { params: Promise<{ id: str
   const names = new Map((await db.user.findMany({ where: { id: { in: t.events.map((e) => e.userId).filter(Boolean) as string[] } } })).map((u) => [u.id, u.name]));
   const open = ["OPEN", "ACKNOWLEDGED", "IN_PROGRESS"].includes(t.status);
   return (
-    <Shell user={user}>
+    <Shell user={user} crumb={t.title}>
       <PageTitle sub={`${t.status.toLowerCase().replace("_", " ")} · ${t.priority.toLowerCase()} · ${t.assigneeGroup?.name ?? ""}`}>{t.title}</PageTitle>
       {t.detail && <p className="mb-4 text-lg">{t.detail}</p>}
       {open && (
@@ -31,9 +30,6 @@ export default async function TaskDetail({ params }: { params: Promise<{ id: str
           </li>
         ))}
       </ul>
-      <Link href="/tasks" className="mt-6 inline-block text-raw underline">
-        Back to tasks
-      </Link>
     </Shell>
   );
 }

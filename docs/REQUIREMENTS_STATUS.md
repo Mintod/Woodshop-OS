@@ -43,7 +43,9 @@ Running done / not-done list for the Shop OS requirements doc (tip from section 
 - ✅ Quality tool: defect and lost-time log with photos, top 3 problems, mark solved, editable lists · `/quality`
 - ✅ Training matrix: people by skill, single-person risks, SOP links, requests to learn; machine skills keep the qualified list in step · `/training`
 - ✅ Productivity timer: target time per piece or stage, green / yellow / red, averages per piece, jobs on the dashboard and shop TVs · `/timer`
-- ⏳ Excel export, kanban card to SOP link, crumb trail labels
+- ✅ Export to Excel from Dashboard, Kanban, Inventory, Quality, Training and Timer · `src/lib/exports.ts`, `/api/export/[kind]`
+- ✅ Kanban card to SOP link, on the bin's scan page, the refill board and the card list
+- ✅ Trail at the top of every page (Home › Kanban › item) · `src/lib/crumbs.ts`
 
 ## Improvement
 - ✅ KZN-1 under-a-minute submit with 8-waste buttons, KZN-2 statuses with submitter notified, KZN-3 7-day escalation

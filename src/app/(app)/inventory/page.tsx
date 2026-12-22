@@ -3,6 +3,7 @@ import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { fmtQty, num } from "@/lib/numbers";
 import { Shell, PageTitle } from "@/components/Shell";
+import { ExportLink } from "@/components/ExportLink";
 import { Empty, Pill } from "@/components/ui";
 import { CATEGORIES } from "@/lib/constants";
 
@@ -36,16 +37,19 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
       <PageTitle
         sub={`${items.length} items in the catalog`}
         actions={
-          user.perms.has("inventory.edit") && (
-            <>
-              <Link href="/inventory/new" className="btn">
-                New item
-              </Link>
-              <Link href="/import" className="btn-secondary">
-                Import CSV
-              </Link>
-            </>
-          )
+          <>
+            {user.perms.has("inventory.edit") && (
+              <>
+                <Link href="/inventory/new" className="btn">
+                  New item
+                </Link>
+                <Link href="/import" className="btn-secondary">
+                  Import CSV
+                </Link>
+              </>
+            )}
+            <ExportLink user={user} kind="inventory" />
+          </>
         }
       >
         Inventory

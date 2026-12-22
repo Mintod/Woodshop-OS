@@ -34,7 +34,7 @@ export default async function ItemDetail({ params, searchParams }: { params: Pro
   }
   const edit = user.perms.has("inventory.edit");
   return (
-    <Shell user={user}>
+    <Shell user={user} crumb={item.name}>
       <PageTitle
         sub={`${item.code} · ${item.category}${qr ? ` · label ${qr}` : ""}`}
         actions={

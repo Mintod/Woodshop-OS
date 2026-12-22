@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { qualityTypes } from "@/lib/quality";
@@ -15,11 +14,6 @@ export default async function QualitySetup() {
     <Shell user={user}>
       <PageTitle
         sub={user.facilityName}
-        actions={
-          <Link href="/quality" className="btn-secondary">
-            Back to quality
-          </Link>
-        }
       >
         Quality setup
       </PageTitle>

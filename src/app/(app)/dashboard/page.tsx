@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { outputDays, shopToday, type OutputDay } from "@/lib/output";
 import { problemLine, problemsFor } from "@/lib/quality";
 import { Shell, PageTitle } from "@/components/Shell";
+import { ExportLink } from "@/components/ExportLink";
 import { Board } from "@/components/Board";
 import { TrendChart } from "@/components/TrendChart";
 import { Empty } from "@/components/ui";
@@ -36,11 +37,14 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       <PageTitle
         sub={user.facilityName}
         actions={
-          canEnter && (
-            <Link href="/dashboard/enter" className="btn">
-              {last?.date === today ? "Edit today's numbers" : "Enter today's numbers"}
-            </Link>
-          )
+          <>
+            {last && <ExportLink user={user} kind="dashboard" days={range} />}
+            {canEnter && (
+              <Link href="/dashboard/enter" className="btn">
+                {last?.date === today ? "Edit today's numbers" : "Enter today's numbers"}
+              </Link>
+            )}
+          </>
         }
       >
         Dashboard

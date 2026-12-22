@@ -22,7 +22,7 @@ export default async function SopPage({ params, searchParams }: { params: Promis
   const shown = edit ? sop.versions.find((v) => v.id === sp.v) ?? published ?? sop.versions[0] : sop.archivedAt ? undefined : published;
   const ack = shown ? await db.sopAck.findUnique({ where: { sopVersionId_userId: { sopVersionId: shown.id, userId: user.id } } }) : null;
   return (
-    <Shell user={user} andonContext={sop.machines[0] ? { machineId: sop.machines[0].machineId } : undefined}>
+    <Shell user={user} crumb={sop.title} andonContext={sop.machines[0] ? { machineId: sop.machines[0].machineId } : undefined}>
       <PageTitle
         sub={
           <span className="flex flex-wrap gap-1">

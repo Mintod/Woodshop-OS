@@ -19,7 +19,7 @@ export default async function EditCard({ params, searchParams }: { params: Promi
   const codes = await qrFor(db, "KanbanBin", card.bins.map((b) => b.id));
   const sizing = await suggestBinQty(db, card.itemId, card.locationId, card.item.leadTimeDays ?? 1);
   return (
-    <Shell user={user}>
+    <Shell user={user} crumb={card.item.name}>
       <PageTitle
         sub={`${card.location.code} · ${fmtQty(card.binQty)} ${card.item.uom} per bin`}
         actions={

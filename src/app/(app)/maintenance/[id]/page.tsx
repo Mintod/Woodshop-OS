@@ -21,7 +21,7 @@ export default async function TicketPage({ params }: { params: Promise<{ id: str
   const open = ["REPORTED", "ASSIGNED", "IN_PROGRESS", "WAITING_PARTS"].includes(t.status);
   const isReporter = t.reportedById === user.id;
   return (
-    <Shell user={user} andonContext={{ machineId: t.machineId }}>
+    <Shell user={user} crumb={`#${t.number} ${t.issue}`} andonContext={{ machineId: t.machineId }}>
       <PageTitle
         sub={
           <>

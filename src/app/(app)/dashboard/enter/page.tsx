@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { isDay, outputDays, shopToday } from "@/lib/output";
@@ -21,11 +20,6 @@ export default async function EnterDay({ searchParams }: { searchParams: Promise
     <Shell user={user}>
       <PageTitle
         sub={user.facilityName}
-        actions={
-          <Link href="/dashboard" className="btn-secondary">
-            Back to dashboard
-          </Link>
-        }
       >
         Enter the day&apos;s numbers
       </PageTitle>
