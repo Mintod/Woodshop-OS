@@ -421,6 +421,9 @@ model KanbanCard {
   source         ReplenishSource @default(SUPPLIER)
   handlerGroupId String?
   notes          String?
+  /// Shown on the bin's scan page and the refill board once it is published
+  sopId          String?
+  sop            Sop?            @relation(fields: [sopId], references: [id])
   /// Printed card design from the card designer (see src/lib/cardDesign.ts). Null = company default.
   design         Json?
   createdAt      DateTime        @default(now())
@@ -559,6 +562,7 @@ model Sop {
   versions   SopVersion[]
   machines   SopMachine[]
   skills     Skill[]
+  cards      KanbanCard[]
 }
 
 enum SopStatus {

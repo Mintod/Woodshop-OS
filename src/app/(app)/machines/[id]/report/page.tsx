@@ -12,7 +12,7 @@ export default async function ReportIssue({ params }: { params: Promise<{ id: st
   const m = await db.machine.findUnique({ where: { id } });
   if (!m || m.facilityId !== user.facilityId) notFound();
   return (
-    <Shell user={user} andonContext={{ machineId: m.id }}>
+    <Shell user={user} crumb={m.name} andonContext={{ machineId: m.id }}>
       <PageTitle sub="Three quick questions">Report issue: {m.name}</PageTitle>
       <ReportForm machineId={m.id} commonIssues={m.commonIssues.length ? m.commonIssues : GENERIC} />
     </Shell>

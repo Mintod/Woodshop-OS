@@ -23,6 +23,7 @@
   "dependencies": {
     "@prisma/client": "^6.19.3",
     "bcryptjs": "^3.0.3",
+    "fflate": "^0.8.4",
     "html5-qrcode": "^2.3.9",
     "idb-keyval": "^6.3.0",
     "jose": "^6.3.1",

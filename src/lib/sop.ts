@@ -3,6 +3,21 @@ import { createTask } from "./tasks";
 
 export type StepInput = { text: string; keyPoint?: string | null; safety?: string | null; photoId?: string | null; settings?: [string, string][] | null; videoUrl?: string | null };
 
+/** Include for an SOP someone linked to a record, to go with `liveSop`. */
+export const PUBLISHED = { versions: { where: { status: "PUBLISHED" as const }, select: { id: true } } };
+
+/** The linked SOP, only when the floor can open it: active and published. */
+export function liveSop<T extends { archivedAt: Date | null; versions: unknown[] }>(sop: T | null | undefined): T | null {
+  return sop && !sop.archivedAt && sop.versions.length ? sop : null;
+}
+
+/** An SOP id from a form, or null when it's blank or belongs to another company or facility. */
+export async function linkableSop(tx: DbLike, who: { companyId: string; facilityId: string }, sopId: string | null) {
+  if (!sopId) return null;
+  const sop = await tx.sop.findFirst({ where: { id: sopId, companyId: who.companyId, OR: [{ facilityId: who.facilityId }, { facilityId: null }] }, select: { id: true } });
+  return sop?.id ?? null;
+}
+
 /** Latest published version (SOP-4: only one published at a time). */
 export async function publishedVersion(tx: DbLike, sopId: string) {
   return tx.sopVersion.findFirst({

@@ -22,14 +22,9 @@ export default async function SkillPage({ params, searchParams }: { params: Prom
   const linked = manage ? (await db.skill.findUniqueOrThrow({ where: { id } })).sopId : null;
   const rows = people.map((p) => ({ ...p, level: s.levels.get(p.id)?.level ?? 0, wants: !!s.levels.get(p.id)?.wantsToLearn })).sort((a, b) => b.level - a.level || Number(b.wants) - Number(a.wants));
   return (
-    <Shell user={user}>
+    <Shell user={user} crumb={s.name}>
       <PageTitle
         sub={`${s.able.length} can do it on their own, ${s.requiredPeople} needed`}
-        actions={
-          <Link href="/training" className="btn-secondary">
-            Back to training
-          </Link>
-        }
       >
         {s.name}
       </PageTitle>

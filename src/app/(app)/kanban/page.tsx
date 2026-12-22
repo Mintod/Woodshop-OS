@@ -3,8 +3,10 @@ import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { fmtQty, num } from "@/lib/numbers";
 import { qrFor } from "@/lib/qr";
+import { PUBLISHED, liveSop } from "@/lib/sop";
 import { UNSET_LOCATION_CODE } from "@/lib/cardDesign";
 import { Shell, PageTitle } from "@/components/Shell";
+import { ExportLink } from "@/components/ExportLink";
 import { SmallAction } from "@/components/ActionButton";
 import { Empty, Pill, ago } from "@/components/ui";
 
@@ -27,12 +29,12 @@ export default async function KanbanPage({ searchParams }: { searchParams: Promi
         status: { in: ["SIGNALED", "PICKING", "ORDERED", "RECEIVED"] },
         ...(sp.supplier ? { item: { defaultSupplierId: sp.supplier } } : {}),
       },
-      include: { item: { include: { defaultSupplier: true } }, kanbanBin: true },
+      include: { item: { include: { defaultSupplier: true } }, kanbanBin: { include: { card: { include: { sop: { include: PUBLISHED } } } } } },
       orderBy: [{ urgent: "desc" }, { createdAt: "asc" }],
     }),
     db.kanbanCard.findMany({
       where: { facilityId: user.facilityId, archivedAt: null },
-      include: { item: true, location: true, bins: { orderBy: { label: "asc" } } },
+      include: { item: true, location: true, bins: { orderBy: { label: "asc" } }, sop: { include: PUBLISHED } },
       orderBy: [{ location: { code: "asc" } }],
     }),
     db.supplier.findMany({ where: { companyId: user.companyId }, orderBy: { name: "asc" } }),
@@ -47,16 +49,19 @@ export default async function KanbanPage({ searchParams }: { searchParams: Promi
       <PageTitle
         sub="Bins signaled empty, waiting to be refilled"
         actions={
-          user.perms.has("kanban.edit") && (
-            <>
-              <Link href="/kanban/new" className="btn">
-                New kanban card
-              </Link>
-              <Link href="/labels?type=BIN" className="btn-secondary">
-                Print bin labels
-              </Link>
-            </>
-          )
+          <>
+            {user.perms.has("kanban.edit") && (
+              <>
+                <Link href="/kanban/new" className="btn">
+                  New kanban card
+                </Link>
+                <Link href="/labels?type=BIN" className="btn-secondary">
+                  Print bin labels
+                </Link>
+              </>
+            )}
+            <ExportLink user={user} kind="kanban" />
+          </>
         }
       >
         Kanban
@@ -91,6 +96,7 @@ export default async function KanbanPage({ searchParams }: { searchParams: Promi
               <div className="space-y-2">
                 {list.map((r) => {
                   const ageH = (Date.now() - r.createdAt.getTime()) / 3600000;
+                  const sop = liveSop(r.kanbanBin?.card.sop);
                   const overdue = ageH / 24 > (r.item.leadTimeDays ?? 1);
                   return (
                     <div key={r.id} id={r.id} className={`rounded-lg bg-white p-3 shadow-sm ${r.urgent ? "border-2 border-hold" : overdue ? "border-2 border-wip" : ""} ${sp.request === r.id ? "ring-4 ring-raw" : ""}`}>
@@ -105,6 +111,11 @@ export default async function KanbanPage({ searchParams }: { searchParams: Promi
                         <span className="text-slate-500">{ago(r.createdAt)}</span>
                         {r.item.defaultSupplier && <span className="text-slate-500">· {r.item.defaultSupplier.name}</span>}
                       </div>
+                      {sop && (
+                        <Link href={`/sops/${sop.id}`} className="mt-1 inline-flex min-h-[44px] items-center text-raw underline">
+                          📘 {sop.title}
+                        </Link>
+                      )}
                       {canWork && (
                         <div className="mt-2 flex flex-wrap gap-1">
                           {r.status === "SIGNALED" && <SmallAction type="request.status" payload={{ requestId: r.id, status: "PICKING" }} label="Picking" tone="neutral" />}
@@ -160,6 +171,11 @@ export default async function KanbanPage({ searchParams }: { searchParams: Promi
                   <td>
                     <b>{c.item.name}</b>
                     <div className="text-xs text-slate-500">{c.item.code}</div>
+                    {liveSop(c.sop) && (
+                      <Link href={`/sops/${c.sopId}`} className="text-sm text-raw underline">
+                        📘 {c.sop?.title}
+                      </Link>
+                    )}
                   </td>
                   <td>
                     {c.location.code === UNSET_LOCATION_CODE ? <span className="text-slate-400">Not set</span> : c.location.code}

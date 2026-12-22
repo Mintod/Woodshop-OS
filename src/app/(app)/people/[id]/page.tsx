@@ -20,7 +20,7 @@ export default async function PersonPage({ params, searchParams }: { params: Pro
   const isAdmin = me.roles.includes("ADMIN");
   const badge = u ? await db.qrCode.findFirst({ where: { recordTable: "User", recordId: u.id, status: "active" } }) : null;
   return (
-    <Shell user={me}>
+    <Shell user={me} crumb={u?.name}>
       <PageTitle sub={badge ? `Badge ${badge.shortId}` : undefined}>{u ? u.name : "Add person"}</PageTitle>
       {sp.saved && <p className="mb-3 rounded-lg bg-green-100 p-3 text-green-900">Saved.</p>}
       {sp.err && <p className="mb-3 rounded-lg bg-red-100 p-3 text-hold">{sp.err}</p>}

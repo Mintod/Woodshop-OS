@@ -3,6 +3,7 @@ import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { fmtMinutes, problemLine, problemsFor } from "@/lib/quality";
 import { Shell, PageTitle } from "@/components/Shell";
+import { ExportLink } from "@/components/ExportLink";
 import { SmallAction } from "@/components/ActionButton";
 import { Empty, Photo, Pill, ago } from "@/components/ui";
 import { reopenProblem, solveProblem } from "./actions";
@@ -31,6 +32,7 @@ export default async function QualityPage({ searchParams }: { searchParams: Prom
         sub="Fix the biggest problem, then the next one moves up"
         actions={
           <>
+            <ExportLink user={user} kind="quality" days={days} />
             {manage && (
               <Link href="/quality/setup" className="btn-secondary">
                 Setup

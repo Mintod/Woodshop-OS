@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { requireUser, type SessionUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { normalizeCode, qrFor } from "@/lib/qr";
+import { PUBLISHED, liveSop } from "@/lib/sop";
 import { locationText } from "@/lib/cardDesign";
 import { fmtQty, num } from "@/lib/numbers";
 import { Shell } from "@/components/Shell";
@@ -94,9 +95,10 @@ function Header({ title, sub, right, photo, band }: { title: string; sub?: React
 async function BinPage({ user, binId, code }: { user: SessionUser; binId: string; code: string }) {
   const bin = await db.kanbanBin.findUniqueOrThrow({
     where: { id: binId },
-    include: { card: { include: { item: true, location: true, bins: { orderBy: { label: "asc" } } } } },
+    include: { card: { include: { item: true, location: true, bins: { orderBy: { label: "asc" } }, sop: { include: PUBLISHED } } } },
   });
   const card = bin.card;
+  const sop = liveSop(card.sop);
   if (card.facilityId !== user.facilityId) return <OtherFacility user={user} />;
   const [balance, open] = await Promise.all([
     db.stockBalance.findUnique({ where: { itemId_locationId: { itemId: card.itemId, locationId: card.locationId } } }),
@@ -105,7 +107,7 @@ async function BinPage({ user, binId, code }: { user: SessionUser; binId: string
   const signaledBy = open?.requestedById ? await db.user.findUnique({ where: { id: open.requestedById } }) : null;
   const signaled = bin.status === "SIGNALED";
   return (
-    <Shell user={user} andonContext={{ locationText: `${card.location.code} · ${card.item.name}` }}>
+    <Shell user={user} crumb={`${card.item.name}, bin ${bin.label}`} andonContext={{ locationText: `${card.location.code} · ${card.item.name}` }}>
       <Header
         band="Kanban bin"
         title={card.item.name}
@@ -134,6 +136,11 @@ async function BinPage({ user, binId, code }: { user: SessionUser; binId: string
           <ActionButton type="bin.signal" payload={{ binId: bin.id }} label="Bin empty: reorder" sub={`Requests ${fmtQty(card.binQty)} ${card.item.uom}. Keep using the other bin.`} tone="danger" />
         )}
         {user.perms.has("kanban.restock") && (signaled || open) && <ActionButton type="bin.restock" payload={{ binId: bin.id }} label="Restocked" sub={`Adds ${fmtQty(card.binQty)} ${card.item.uom} to on-hand`} tone="success" />}
+        {sop && (
+          <LinkButton href={`/sops/${sop.id}`} sub="How to do it, step by step">
+            📘 {sop.title}
+          </LinkButton>
+        )}
         <LinkButton href={`/stock/take?item=${card.itemId}&loc=${card.locationId}`}>Take quantity</LinkButton>
         {user.perms.has("inventory.adjust") && <LinkButton href={`/stock/count?item=${card.itemId}&loc=${card.locationId}`}>Count</LinkButton>}
         {user.perms.has("kanban.edit") && <LinkButton href={`/kanban/${card.id}`}>Edit card</LinkButton>}
@@ -154,7 +161,7 @@ async function MachinePage({ user, machineId }: { user: SessionUser; machineId: 
   const q = m.qualifications.find((x) => x.userId === user.id);
   const sops = m.sops.map((s) => s.sop).filter((s) => !s.archivedAt && s.versions.length);
   return (
-    <Shell user={user} andonContext={{ machineId: m.id }}>
+    <Shell user={user} crumb={m.name} andonContext={{ machineId: m.id }}>
       <Header
         band="Machine"
         title={m.name}
@@ -215,7 +222,7 @@ async function LocationPage({ user, locationId }: { user: SessionUser; locationI
   for (const s of stocked) byItem.set(s.itemId, { item: s.item, onHand: 0, min: s.minQty === null ? null : num(s.minQty) });
   for (const b of balances) byItem.set(b.itemId, { item: b.item, onHand: num(b.onHand), min: byItem.get(b.itemId)?.min ?? null });
   return (
-    <Shell user={user} andonContext={{ locationText: loc.code }}>
+    <Shell user={user} crumb={loc.code} andonContext={{ locationText: loc.code }}>
       <Header band="Location" title={`${loc.code}`} sub={`${loc.name}${loc.parent ? ` · in ${loc.parent.code}` : ""}`} />
       <div className="grid gap-3">
         {byItem.size === 0 && <Empty>Nothing is stocked here yet.</Empty>}
@@ -256,7 +263,7 @@ async function ItemPage({ user, itemId }: { user: SessionUser; itemId: string })
   for (const l of locs) all.set(l.locationId, { id: l.locationId, code: l.location.code, onHand: 0 });
   for (const b of balances) all.set(b.locationId, { id: b.locationId, code: b.location.code, onHand: num(b.onHand) });
   return (
-    <Shell user={user} andonContext={{ locationText: item.name }}>
+    <Shell user={user} crumb={item.name} andonContext={{ locationText: item.name }}>
       <Header band="Item" title={item.name} photo={item.photo} sub={`${item.code} · ${item.category} · ${item.uom}`} />
       <div className="grid gap-3">
         {[...all.values()].map((l) => (
@@ -290,7 +297,7 @@ async function WorkCenterPage({ user, wcId }: { user: SessionUser; wcId: string 
   const wc = await db.workCenter.findUniqueOrThrow({ where: { id: wcId }, include: { department: true, machines: true } });
   if (wc.facilityId !== user.facilityId) return <OtherFacility user={user} />;
   return (
-    <Shell user={user} andonContext={{ workCenterId: wc.id }}>
+    <Shell user={user} crumb={wc.name} andonContext={{ workCenterId: wc.id }}>
       <Header band="Work center" title={wc.name} sub={[wc.department?.name, wc.type.toLowerCase()].filter(Boolean).join(" · ")} />
       <div className="grid gap-3">
         <AndonButton context={{ workCenterId: wc.id }} />
@@ -308,7 +315,7 @@ async function WorkCenterPage({ user, wcId }: { user: SessionUser; wcId: string 
 async function EmployeePage({ user, userId }: { user: SessionUser; userId: string }) {
   const emp = await db.user.findUniqueOrThrow({ where: { id: userId } });
   return (
-    <Shell user={user}>
+    <Shell user={user} crumb={emp.name}>
       <Header band="Employee badge" title={emp.name} photo={emp.photo} />
       <div className="grid gap-3">
         {emp.id !== user.id ? (

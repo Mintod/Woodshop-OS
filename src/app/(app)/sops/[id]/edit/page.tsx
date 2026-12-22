@@ -17,7 +17,7 @@ export default async function EditSop({ params }: { params: Promise<{ id: string
     db.machine.findMany({ where: { facilityId: user.facilityId, archivedAt: null }, orderBy: { name: "asc" }, select: { id: true, name: true } }),
   ]);
   return (
-    <Shell user={user}>
+    <Shell user={user} crumb={sop.title}>
       <PageTitle sub={`Editing v${draft.version}${draft.status === "IN_REVIEW" ? " (in review)" : ""}. ${draft.version > 1 ? "The published version stays live until you publish this one." : "Nobody else sees it until it's published."}`}>Edit SOP</PageTitle>
       <Editor
         key={draft.id}
